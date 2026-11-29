@@ -1,50 +1,48 @@
 # AI 前沿札记
 
-> 更新日期：2026-11-28（Asia/Shanghai） · 第 037 期
+> 更新日期：2026-11-29（Asia/Shanghai） · 第 038 期
 >
-> 信息范围：11 月 25 日至 28 日早间的发布与核验。查阅日期：2026-11-28。
+> 信息范围：11 月 24 日发布、28 日获外部评论的预印本，以及 11 月 27 日至 29 日早间的工程与开源动态。查阅日期：2026-11-29。
 
-## 本期关注：只改一个环节，结果会差多少？
+## 本期关注：结论成立，要满足哪些条件？
 
-同样是 32K 上下文，改变历史记录的压缩方式，代理答对的问题可能多一倍以上。换一套文档评分规则，同一份输出也可能多得 10 分。视频实验则把加速范围限定到编解码器。这三件事适合放在一起看：先问**改了哪一层、量的是哪一层**，再决定结果能不能用到自己的工作里。
+线性规划的新稿区分了「沿边走到最优点」和「直接从不等式解题」。三维建图的最低误差来自尚未随 Base 提供的纠偏步骤。视频生成则展示了怎样先定住关键画面，再制作前后镜头。读这三条时，可以先找准每个结果依赖的条件，再判断哪一部分值得复现。
 
-## 01｜NVIDIA NOOA：同样的 32K，上下文交给谁压缩？
+## 01｜线性规划：有些顶点隔得很远，优化仍可能不必沿边走
 
-NVIDIA 团队 11 月 25 日提交预印本，在开源代理框架 NOOA 比较两种上下文管理方式。自动模式在达到预算的 **80%** 时压缩，保留初始指令与最近十条事件；另一组测量剩余空间、发出提醒，指导模型在约 **85%** 时考虑压缩，并允许模型选择压缩范围、按标签找回原文。实验比较的是两套完整配置，不能只把差异归给「由谁按下压缩键」。
+数学家 Gil Kalai 11 月 28 日评论了 OpenAI 11 月 24 日公开的两篇预印本。第一篇构造出一族有界、简单、有理多面体：某两个顶点之间最短的边路径长度，随定义多面体的面（余维为一）的数量增长得比任何固定次幂都快。论文还给出允许一步跨过一定维数以内的低维面时的下界。用一张路线图理解：即使每个路口的下一步都挑得再好，也无法走得比最短路线更短。但这个下界针对原多面体上的行走，不排除把问题转换后再求解。
 
-在有 **90 道题**的 OfficeQA Pro v2 文档问答任务上，32K 上限下，GPT-6.1 Sol 的通过率由 **21% 升至 56%**；Kimi K3 由 **41% 升至 43%**，而累计输入从 **6,200 万降至 3,600 万 token**。这里每轮都计入已缓存的输入，不能换算成 API 费用。Claude Opus 5.5 在有时机提示的设置下，汇总各个预算，仅约 **4%** 的任务发起过压缩，紧预算下成绩落后于自动方案。另一项机器学习工程任务 MLE-bench Lite 的收益小得多。
+第二篇稿件声称，对显式给定、系数可为任意实数的线性规划，有确定性的强多项式算法；算术操作数由变量数和约束数的多项式控制，不随系数的表示位数增长。仓库给出的 Lean 结论是在固定的**有理数 RAM 程序**上验证有理输入，包括指令数界和中间有理数的位长界；有限最优时还给出目标值相等的原问题与对偶问题解。不能把这一范围写成对任意实数版本的完整形式化。Kalai 的文章是外部数学评论，本期未重跑 Lean，也未见足以判断实际求解速度的基准。
 
-对长任务，值得测的是恢复后能否找回关键依据、继续完成原任务，而不只是提示词短了多少。这些数字是论文在 NOOA 中测得的，不等于 Codex 或任何生产代理会得到同样结果。
+来源：[Kalai 11 月 28 日评论](https://gilkalai.wordpress.com/2026/11/28/the-polynomial-hirsch-conjecture-is-false-and-other-big-news-on-linear-programming/) · [多面体图直径与形式化范围](https://github.com/openai/math/blob/main/preprints/Superpolynomial-graph-diameter-of-simple-polytopes-November-24-2026/README.md) · [强多项式线性规划与有理数 RAM 范围](https://github.com/openai/math/blob/main/preprints/Strongly-polynomial-linear-programming-November-24-2026/README.md)。
 
-来源：[NOOA 预印本，第 3–5 节](https://arxiv.org/html/2611.34147v1#S3) · [累计输入，第 6 节](https://arxiv.org/html/2611.34147v1#S6) · [NOOA 源码](https://github.com/NVIDIA-NeMo/labs-OO-Agents)。
+## 02｜LingBot-Map 2.0：流式建图和纠偏，要分开报数
 
-## 02｜ParseBench 2.2.3：解析结果没变，得分可以变
+Robbyant 11 月 27 日发布 LingBot-Map 2.0。模型从单目视频逐帧估计相机位姿与场景结构，研究版本还可以回头修正部分已积累的几何记忆。项目方在 VBR 上报告，相机轨迹的绝对误差从 1.0 的 **31.12 米**降到 2.0 纯流式的 **17.01 米**，再经 Refine 步骤降到 **4.72 米**。最后一步相对同版纯流式约降低 **72%**；若以 1.0 为基线才约降低 **85%**。
 
-北京时间 11 月 27 日 05:40，LlamaIndex 的 ParseBench 发布 **2.2.3**。新版评分器把等价的遮盖标记按同一种标记计分，也会识别忠实写在图片替代文字里的原文。维护者举例：同一行文字完整出现在图片的替代文字中，旧评分器给 **90 分**，新版给 **100 分**；把那行删掉仍只能得 **95 分**。这说明旧版曾把一种等价表示判得比真的漏读更差。
+仓库当前提供的是不带 Refine 的流式 Base 实现，README 还标明模型仓库为私有；有权重链接不等于已核实匿名可下载。项目使用 **CC BY-NC 4.0**，第三方组件另有条款。做机器人或空间重建的团队，可先用同样的轨迹对齐方式比较 Base 的误差，再单独验证纠偏的成本和收益。现阶段不应拿 4.72 米当作按公开说明部署即可达到的结果。
 
-如果团队用分数给 OCR 或文档解析器做回归验收，先固定评分器、数据集和解析器三方版本；要换评分器，应把新旧输出在同一口径下重评。维护者明确写道，合并时尚未重算已有公开结果，建议将新评分器与已统一参考遮盖标记的 **数据集 v2.10** 配套。本期未重评分，也不把英语基准当作中文材料的验证。
+来源：[Robbyant 项目页和 VBR 对比](https://technology.robbyant.com/lingbot-map-v2) · [Base 仓库及使用范围](https://github.com/Robbyant/lingbot-map-v2) · [权重与数据条目](https://huggingface.co/collections/robbyant/lingbot-map-v2)。
 
-来源：[2.2.3 发布说明](https://github.com/run-llama/ParseBench/releases/tag/v2.2.3) · [维护者的回归样例与重评限制](https://github.com/run-llama/ParseBench/pull/339) · [数据集卡](https://huggingface.co/datasets/llamaindex/ParseBench-2)。
+## 03｜LTX-2.5：先定关键镜头，再用它的边界帧接前后镜头
 
-## 03｜LiveVAE：视频加速也可以先从编解码器做起
+Hugging Face 11 月 27 日刊出的工程记录，展示了一个先做关键镜头、再向前后延伸的工作流。在海豹短片中，作者先定好冰山翻转的镜头。前一镜头以翻转镜头的**前 9 帧**为终点，后一镜头用它的**最后 25 帧**起步；合成时裁掉重叠帧。作者公开了分镜 JSON 和装配代码，可用同样的依赖结构，把试生成的范围缩到需要重做的镜头。
 
-11 月 25 日提交的 LiveVAE 预印本，不改视频扩散主干，而是用因果窗口注意力做流式视频自编码器：视频分块进入，当前块只保留有限的历史缓存。作者在单张 NVIDIA H100、批量为 1、预热后测延迟中位数。MiniMax-H3 的短片测试中，相对官方自编码器，编码快 **5.2–6.2 倍**、解码快 **3.0–3.3 倍**；这是两段分别计时，不是整个生成流程快了同样多。
+工程记录还在 **32 个 Trainium3 NeuronCore**、模型已加载的配置下，测得生成一段带声、10 秒、2048×1024 的视频约需 **22–23 秒**。初次生成更慢；文中最初的对照配置使用更少的核和不同分辨率，不能据此声称同配置快了多少。示例经过多次生成和人工挑选，也没有量化不同场景下镜头连续性的成功率。
 
-作者的重建测试中，MiniMax-H3 的峰值信噪比（PSNR）改善，但部分设置的感知距离 LPIPS 仍高于官方基线（越低越好）。因此，文字或边缘细节很重要时，即使编码更快，也应拿实际素材对照重建画面。做实时视频服务，还要分别测首帧等待、稳定吞吐和整条生成流程，而不是把单组件倍数当作上线指标。
-
-来源：[LiveVAE 预印本与日期](https://arxiv.org/abs/2611.34912) · [第 4 节、表 1 与表 3：实验设置及分项测量](https://arxiv.org/html/2611.34912v1#S4)。
+来源：[Hugging Face 工程记录：分镜和计时](https://huggingface.co/blog/video-trainium3) · [工作流代码与镜头字段](https://github.com/dacorvo/video-generation#shots) · [演示视频和分镜 JSON](https://huggingface.co/buckets/dacorvo/video-generation/tree/entertainment)。
 
 ## 每日 GitHub AI 热点
 
-2026-11-28 约 09:00（北京时间）查阅 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 与「stars today」取自同一次页面，不将日榜视作精确滚动 24 小时。以下查阅仓库与版本，未安装试跑。
+2026-11-29 约 09:00（北京时间）读取 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 和页面所示增量来自同一次快照；增量不等于精确滚动 24 小时，星数也不代表质量。查阅了仓库与发布说明，未安装试跑。
 
-| 项目 | 累计 star | 日榜增星 | 用途、许可与注意点 |
+| 项目 | 累计 star | 日榜增星 | 用途、版本与边界 |
 | --- | ---: | ---: | --- |
-| [Firecrawl](https://github.com/firecrawl/firecrawl) | 211,689 | +822 | 仓库标注 AGPL-3.0，[稳定发布页](https://github.com/firecrawl/firecrawl/releases/tag/v2.11.0)显示 v2.11.0。适合为文档问答或代理提取网页正文；自托管与托管接口的功能、配额和服务条款不应混用，采集前仍要核对权限。 |
-| [OpenVINO](https://github.com/openvinotoolkit/openvino) | 12,953 | +151 | Apache-2.0 的推理优化和部署工具，[稳定发布 2026.4.1](https://github.com/openvinotoolkit/openvino/releases/tag/2026.4.1)。适合验算 CPU、GPU 或 NPU 端的延迟；支持情况需按设备、算子和精度核对，模型权重许可不随工具许可转移。 |
-| [diagram-design](https://github.com/cathrynlavery/diagram-design) | 74,465 | +725 | MIT，提供可交给编码助手的制图技能和 52 种 HTML/SVG 图示样例，未见独立 GitHub 发布。适合技术文档选图；生成图仍须复核数据、箭头方向、标注与可访问性。 |
-| [AFFiNE](https://github.com/toeverything/AFFiNE) | 79,454 | +474 | 笔记与白板工作区，社区版可按 MIT 自托管，[稳定发布 0.27.4](https://github.com/toeverything/AFFiNE/releases/tag/v0.27.4)。适合整理团队资料和草图；自托管社区版不代表所有 AI 服务自带或离线，部署前需另核所用功能及数据流向。 |
+| [last30days](https://github.com/mvanhorn/last30days-skill) | 76,876 | +513 | 多来源调查技能，MIT。[v4.8.1](https://github.com/mvanhorn/last30days-skill/releases/tag/v4.8.1) 改善掘金异常计数和时间字段的容错，并澄清 YouTube 字幕可用性。适合找近期线索；不同平台的接入条件不同，引用前仍应打开原文。 |
+| [App Store Compliance](https://github.com/mjmirza/app-store-compliance) | 8,624 | +908 | 面向移动应用的上架初筛。[v2.5.4](https://github.com/mjmirza/app-store-compliance/releases/tag/v2.5.4) 新增自动续订应用缺少使用条款链接的检查，并接入 Kiro CLI 3。采用 [OpenRoots Agent License 2.3](https://github.com/mjmirza/app-store-compliance/blob/v2.5.4/LICENSE)，含商业及训练条件；初筛不能代替商店规则和实际审核。 |
+| [Superpowers](https://github.com/obra/superpowers) | 329,151 | +819 | 给编码助手提供调试、规划及验收流程，MIT，发布页为 [v7.0.2](https://github.com/obra/superpowers/releases/tag/v7.0.2)。适合先在缺陷修复中对照看能否更快定位根因；流程被触发，不等于其结论已验证。 |
+| [CLI-Anything](https://github.com/HKUDS/CLI-Anything) | 67,561 | +561 | 为现有应用制作可脚本化的命令行入口，Apache-2.0，有 [v0.4.0](https://github.com/HKUDS/CLI-Anything/releases/tag/v0.4.0) 发行版。适合把重复的 GUI 操作改成可测脚本；上线前应先核对底层应用、文件写入范围和失败退出状态。 |
 
 ## 还需要观察
 
-NOOA 值得补看更长、分多次恢复的任务，尤其是被压掉的证据能否按需找回；ParseBench 要等相同输出重评分后再比较名次；LiveVAE 的下一关，是编解码加速能否在真实服务里省下首帧和全程时间。
+线性规划需要看形式化检查和同现有求解器的实测对照；LingBot-Map 等可复现的 Refine 资产与纠偏延迟；LTX 的分镜方法则值得在同一预算下比较重生成次数、接缝质量和音频连续性。
