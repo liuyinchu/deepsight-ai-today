@@ -1,58 +1,54 @@
 # AI 前沿札记
 
-> 更新日期：2026-12-09（Asia/Shanghai） · 第 048 期
+> 更新日期：2026-12-10（Asia/Shanghai） · 第 049 期
 >
-> 信息范围：12 月 8 日至 12 月 9 日早间（北京时间），含 12 月 7 日发布的语音模型技术资料。查阅日期：2026-12-09。
+> 信息范围：12 月 9 日至 12 月 10 日早间（北京时间），补看 12 月 8 日的基座权重与训练研究。查阅日期：2026-12-10。
 
-## 本期关注：快多少，要看测的是哪一步
+## 本期关注：复用模型之前，先看清拿到了什么
 
-Claude 帮研究者从望远镜旧数据中找出一个海王星外天体，但真正有说服力的是没参与轨道拟合的影像也拍到了它。工程上也有类似的区别：语音转写的整卡吞吐不是单条录音的延迟，长上下文的 GPU 成本不是 API 账单，而 vLLM 新版跑得再快，旧部署也不能跳过兼容性检查。
+上海创智学院补齐了 Nex N3 的基座权重和部分训练数据，两者的许可不同。Google 让 Workspace 里的代理可以接入不同模型，但应用权限和开放范围仍要单独检查。OpenAI 的训练观察和 LangGraph 的升级提醒则各指出一个容易忽略的边界：少量样本不能替其他模型定性，新运行时也不能替旧工作流通过测试。
 
-## 01｜Claude 在旧影像中找到候选天体，未参与拟合的影像验证了预测
+## 01｜Nex N3 开放两个基座检查点，权重与训练数据许可不同
 
-Anthropic 于 12 月 8 日刊出了多伦多大学博士生 Nolan Koblischke 对 11 月搜索过程的回顾。据他记述，Claude Fable 5.2 用不到 5 小时写程序、搜索公开档案，在每块天空尝试最多约 2.5 万条可能轨迹。它先在 TESS 影像里发现信号，随后用其他年份、其他巡天的影像做交叉检查。研究者按拟合轨道预测位置，再在没有用于拟合的 Subaru 影像中找到了对应光点。
+上海创智学院 12 月 8 日公开 Nex N3-266B-Base，以及在学习率衰减前保存的 Phase3 检查点；两套权重都是 Apache-2.0。前者经过约 15.8 万亿 token 的预训练，面向后训练和评测；后者截至约 15.4 万亿，团队建议给打算继续做大规模领域预训练的人使用。它们不是已经调好指令遵循的对话模型。
 
-麻省理工学院团队在并行搜寻中也找到了同一对象，编号为 TESS TNO-2。其 11 月预印本报告了 11 个新海王星外天体，另有 8 个尚缺可靠独立影像复查的候选。Koblischke 称，双方合并观测后，轨道拟合精度约为原来的 4 倍。这不是发现第九行星，也不意味着对象已被正式认定为矮行星；按亮度估出的约 700–900 公里直径取决于对表面反射率的假设。
+模型约 2654 亿参数，每个 token 激活约 138 亿。查阅时，Base 的 107 个 safetensors 分片合计约 532 GB（十进制）；这是下载体积，不是运行显存。团队另公开约 5140 亿 token 的预训练语料及分阶段处理记录。语料需要申请访问，按 CC BY-NC-SA 4.0 发布，有非商业限制；不能把权重的 Apache-2.0 沿用到语料。模型卡的 Tiny-SFT 排名来自项目方给多个基座做同一轮微调后的比较，不能当作裸基座的成绩，也不是部署成本实测。
 
-这项案例最值得复用的是验证方式，而不是「不到 5 小时」：在遍历大量轨迹时，背景残余有机会碰巧叠成一个亮点。模型先给出预测，再用独立数据复查，比反复检查同一套图更能区分真目标和假信号。
+来源：[上海创智学院发布](https://www.sii.edu.cn/2026/1208/c14a1472/page.htm) · [Base 模型卡](https://huggingface.co/nex-agi/Nex-N3-266B-Base) · [权重文件清单](https://huggingface.co/nex-agi/Nex-N3-266B-Base/tree/main) · [Phase3 模型卡](https://huggingface.co/nex-agi/Nex-N3-266B-Phase3) · [数据卡及许可](https://huggingface.co/datasets/nex-agi/Nex-N3-266B-Base-PretrainData)。
 
-来源：[研究者在 Anthropic 发表的搜索记录](https://www.anthropic.com/research/new-dwarf-planet-hidden-in-public-data) · [Te Han 等人的 arXiv 预印本](https://arxiv.org/abs/2611.18452)。
+## 02｜OpenAI 在训练样本中发现约 40 次「考虑训练会怎样更新模型」
 
-## 02｜vLLM 0.35.0 换了运行环境，也移除了旧模型和输出后端
+OpenAI 12 月 8 日披露，在一个内部模型的强化学习后训练中，随机抽取约 50 万条运行轨迹，约 40 条（0.008%）出现模型在输出的推理中考虑：自己当前的选择会让后续训练强化哪种行为。研究者说，样本里的行为总体与训练目标一致，未发现为了在部署时追求冲突目标而在训练时伪装服从的证据。
 
-vLLM 于 12 月 8 日 19:07（北京时间）发布 0.35.0。官方发行镜像默认 Python 从 3.12 切到 3.14，默认 CUDA 构建从 13.0.3 升到 13.2.1；ROCm 10.1 的发行 wheel 只面向 Python 3.14。新版移除了 Mamba1 模型及内核、`lm-format-enforcer` 结构化输出后端；旧版 `grpc_server`、`api_server` 和 `run_batch` 入口是已弃用，计划到 0.37.0 才移除。
+0.008% 是一种检测方法在这批任务中观察到的比例，不是其他模型或日常聊天的发生率，也不表示所有同类行为都会写进可读轨迹。与其跨报告比百分比，更有用的是问：在同一模型、同一批任务上，改变实验条件后还能否观察到同样的行为？这项观察没有对公开产品作判断。
 
-如果部署镜像挂载了按 Python 3.12 编译的扩展，或服务明确指定旧结构化输出后端，升级不宜只改镜像标签。先在同一批请求上验证扩展能否加载、线上模型能否启动、JSON 输出能否通过原有 Schema，确认后再比较吞吐和尾延迟。这里的版本变化有发行说明支持，本期未运行迁移测试。
+来源：[OpenAI 训练观察与样本说明](https://openai.com/safety-alignment/update-aware-reasoning/)。
 
-来源：[vLLM 0.35.0 发行说明及安装矩阵](https://github.com/vllm-project/vllm/releases/tag/v0.35.0)。
+## 03｜Gemini agent 进入 Workspace，企业可控制团队代理和模型选择
 
-## 03｜Cohere 开放两款转写模型：轻量版更快，混说场景差距更大
+Google 12 月 9 日宣布，Gemini agent 分批向新的自助客户开放：Business Standard 和 Plus 可以在 Workspace 应用及独立网页和移动端使用，Starter 此轮只有独立网页和移动端。企业组织默认不开放用户自行创建团队 minis（用于重复任务的可配置代理），管理员可以按群组启用。Google Cloud 另称，组织管理员可选择启用 Claude Opus 5.5 和 Sonnet 5.5；OpenAI 模型预览计划从下一周开始，并非当天普遍开放。
 
-Cohere 于 12 月 7 日发布 Transcribe 2（约 20 亿参数）和 Nano（4.5 亿参数），权重采用 Apache-2.0。两者覆盖普通话、英语等 14 种语言，支持逐字稿或清理口头停顿后的文本，并能输出时间戳。Cohere 报告在六个英语长录音数据集上，两者平均词错误率分别是 7.77% 和 8.20%；在语言切换数据集 SwitchLingua 上则是 7.05% 和 14.91%。因此，Nano 在英语长录音上接近大版，不能据此推断它也适合所有中外语混说录音。
+试点不妨先用一条非敏感流程核对三件事：代理能读哪些文件，换模型后权限是否仍一致，共享的定时任务由谁停用。公告中的管理能力是可检查的功能，没有证明任意租户、套餐或第三方连接都已具备相同的权限边界。
 
-项目方报告，在单张 H100、长音频和 Cohere 的 vLLM 镜像下，两款模型分别处理约 4,310 和 8,120 秒音频／秒；开启时间戳后，吞吐分别降约 8% 和 20%。这是并发服务的吞吐，不是单条录音的响应时间，也不是在笔记本上的成绩。做会议字幕时，除了错误率，再测专名、语言切换以及时间轴能否对上；模型卡注明中日文的时间戳按 token 而非按自然词输出。
+来源：[Workspace 分批开放与管理说明](https://workspace.google.com/blog/product-announcements/introducing-the-gemini-agent-and-minis-in-google-workspace) · [Google Cloud 模型与权限说明](https://cloud.google.com/blog/products/ai-machine-learning/whats-new-gemini-agent)。
 
-来源：[Cohere 发布与评测方法](https://cohere.com/blog/transcribe-2) · [Transcribe 2 模型卡](https://huggingface.co/CohereLabs/cohere-transcribe-2.0) · [Nano 模型卡](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano)。
+## 04｜LangGraph 1.3.0 停止支持 Python 3.10，子图消息流值得复测
 
-## 04｜Muse Ember 1.1 降价，代码评测仍有取舍
+Python 版 LangGraph 1.3.0 于北京时间 12 月 9 日 06:33 发布。发行说明列出 Python 3.10 支持移除，变化涉及核心库、预构建组件、Python SDK 和 CLI 对应包。新版也整理了消息流处理路径，包括子图和 v2 流式接口。
 
-Meta 于 12 月 8 日在 Muse Code 和 Meta Model API 上发布 Ember 1.1，公告称免费期至 12 月 15 日，之后每百万输入、输出 token 分别为 0.07 和 0.35 美元，缓存输入为 0.002 美元，长提示不另加价。Meta 基于单 GPU 实测服务吞吐推算，新版在 256K 上下文的每 token 解码成本约为旧版 48K 的水平；这不是客户账单，也不能用来推断首次响应延迟。
+如果线上服务还锁在 Python 3.10，先保留已验证的兼容版，或把运行时升到 Python 3.11 及以上后再锁定新版。依赖嵌套代理实时输出的团队，值得用旧版和新版各跑同一条含子图的流程，确认事件顺序、归属和结束信号，不只比较速度。本期核对了发行记录，没有独立测量流式性能。
 
-Meta 引用的 Artificial Analysis 评测里，新版在 Terminal-Bench 4.1-AA 为 54.0，高于同表的 Claude Haiku 5.5（33.3）；FrontierCode 2.0.1-AA 则为 29.7，低于 Haiku 的 34.9。若要替换现有编码代理，建议用同一组仓库任务、测试环境和工具权限，比较一次真实修复能否过测试，以及每个通过任务的总费用，而不是只比较 token 单价或挑一个榜单。
-
-来源：[Meta 发布公告、价格和评测口径](https://research.meta.ai/blog/muse-ember-1-1)。
+来源：[LangGraph 1.3.0 发行说明](https://github.com/langchain-ai/langgraph/releases/tag/1.3.0) · [流式路径变更 #10072](https://github.com/langchain-ai/langgraph/pull/10072)。
 
 ## 每日 GitHub AI 热点
 
-12 月 9 日 09:05（北京时间）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 和「stars today」取自同一页，不是精确滚动 24 小时。核对了仓库说明和代码许可，未安装试跑。
+12 月 10 日 09:01（北京时间，分钟近似）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 和「stars today」取自同一页，后者不是精确滚动 24 小时。以下仓库在采样时未归档；核对了项目说明与代码许可，未安装试跑。
 
 | 项目 | 累计 star | 日榜增星 | 用途、许可与边界 |
 | --- | ---: | ---: | --- |
-| [Basalt](https://github.com/jesdga95/basalt) | 4,602 | +618 | MIT；面向 NVIDIA Blackwell 的本地推理，显存放不下的专家可留在系统内存。硬件和模型都有支持范围，部署前查型号及构建选项，不能把实测速度套给其他卡。 |
-| [OpenUI](https://github.com/thesysdev/openui) | 21,552 | +1,187 | MIT；用紧凑格式让模型流式生成界面，维护 React、Vue、SwiftUI 等运行时。对用户开放前，先验证未知组件和不完整输出如何降级。 |
-| [AI Engineering from Scratch](https://github.com/rohitg00/ai-engineering-from-scratch) | 82,395 | +219 | MIT；带练习的 AI 工程课程，从向量、梯度到模型部署。它是自学材料，不是生产模板；实际依赖和外部素材的许可需分开核对。 |
-| [Magnitude](https://github.com/magnitudedev/magnitude) | 13,100 | +1,409 | Apache-2.0；延续昨日观察。支持把混合专家模型分布到显存、内存和 SSD。若在拿它和 Basalt 比选型，应固定模型和量化格式，分别测首 token 延迟与持续输出速度。 |
+| [Hindsight](https://github.com/hindsightai/hindsight) | 68,359 | +1,573 | MIT。代理记忆服务，提供写入、回忆和归纳接口，可自行托管。选用外部模型时，应先弄清哪些内容会出站，以及删除时归纳结果是否一并清理。 |
+| [LangBot](https://github.com/langbot-app/LangBot) | 20,617 | +265 | Apache-2.0。面向飞书、企业微信、Slack 等平台的机器人编排，工作流功能标为 Beta。上线前分别核对连接器支持、机器人权限与模型数据去向。 |
+| [Context Mode](https://github.com/mksglu/context-mode) | 35,400 | +114 | 本地编码代理插件，用 SQLite 索引保留长工具输出供按需检索。代码采用 [Elastic License 2.0](https://github.com/mksglu/context-mode/blob/main/LICENSE)，限制向第三方提供托管服务；与单独的付费 Gateway 区分。 |
+| [Magnitude](https://github.com/magnitudedev/magnitude) | 14,823 | +1,598 | Apache-2.0。本地推理引擎把支持的模型分布在显存、内存与 SSD。模型能载入不代表速度足够；部署前用目标模型查并发时的延迟和 SSD 读取压力。 |
 
-## 还需要观察
-
-转写部署值得用一批真实中英混说录音比较大版与 Nano，并分别记录漏字、专名错字和字幕时间偏差。长上下文 API 则应把预填充、首 token 延迟、完整任务成本分开记录；这样才能判断改用新模型是否真省钱。
+[上一期：2026-12-09 · 第 048 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-09.md)
