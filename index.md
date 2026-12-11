@@ -1,54 +1,56 @@
 # AI 前沿札记
 
-> 更新日期：2026-12-10（Asia/Shanghai） · 第 049 期
+> 更新日期：2026-12-11（Asia/Shanghai） · 第 050 期
 >
-> 信息范围：12 月 9 日至 12 月 10 日早间（北京时间），补看 12 月 8 日的基座权重与训练研究。查阅日期：2026-12-10。
+> 信息范围：12 月 10 日至 12 月 11 日早间（北京时间），补看 12 月 8–9 日发布的评测。查阅日期：2026-12-11。
 
-## 本期关注：复用模型之前，先看清拿到了什么
+## 本期关注：代理能跑起来之后，怎样确认结果经得起复核？
 
-上海创智学院补齐了 Nex N3 的基座权重和部分训练数据，两者的许可不同。Google 让 Workspace 里的代理可以接入不同模型，但应用权限和开放范围仍要单独检查。OpenAI 的训练观察和 LangGraph 的升级提醒则各指出一个容易忽略的边界：少量样本不能替其他模型定性，新运行时也不能替旧工作流通过测试。
+RSI-Exam 让代理在看不到最终测试输入的情况下改进研究代码；欧盟委托的另一项评估则把部分运行记录公开，方便外部读者核对分数。日常工具也有变化：Claude Code 加入工作流续跑，Google 把个人 Ultra 的部分推理额度开放给七个外部工具。能继续执行、能换工具和能证明结果可靠，是三件不同的事。
 
-## 01｜Nex N3 开放两个基座检查点，权重与训练数据许可不同
+## 01｜RSI-Exam 1.0：最高 48.7 分，隐藏输入仍让所有系统掉分
 
-上海创智学院 12 月 8 日公开 Nex N3-266B-Base，以及在学习率衰减前保存的 Phase3 检查点；两套权重都是 Apache-2.0。前者经过约 15.8 万亿 token 的预训练，面向后训练和评测；后者截至约 15.4 万亿，团队建议给打算继续做大规模领域预训练的人使用。它们不是已经调好指令遵循的对话模型。
+12 月 8 日提交的预印本比较了 19 种模型与代理框架组合。80 项计算研究任务中，35 项公开、45 项不公开。代理最多有 12 小时，利用可见反馈改进已有程序或研究产物；最终产物交给独立评估器，在隐藏输入上运行一次。论文中，GPT-6.2 Astra 搭配 Codex 的平均隐藏分最高，为 48.7；起始产物锚定为 0 分，校准参考锚定为 60 分。**48.7 不是 48.7% 的题目做对，也不是模型独立拿到的分数。**
 
-模型约 2654 亿参数，每个 token 激活约 138 亿。查阅时，Base 的 107 个 safetensors 分片合计约 532 GB（十进制）；这是下载体积，不是运行显存。团队另公开约 5140 亿 token 的预训练语料及分阶段处理记录。语料需要申请访问，按 CC BY-NC-SA 4.0 发布，有非商业限制；不能把权重的 Apache-2.0 沿用到语料。模型卡的 Tiny-SFT 排名来自项目方给多个基座做同一轮微调后的比较，不能当作裸基座的成绩，也不是部署成本实测。
+19 套组合在隐藏输入上的平均分，相比用同一最终产物在可见输入上评分，低 8.1% 至 20.4%（相对降幅）。作者另选 20 项任务，从更强的产物起步；Astra 在其中 11 项比起点高出超过 1 分，平均只提高 1.4 个归一化分。这个结果提示：做研究代理的回归测试时，除了藏住最终输入，也应保留一个强基线。论文固定模型和框架、优化任务产物，未证明模型会自行升级权重或把改进迁移到其他任务；本期未复跑。
 
-来源：[上海创智学院发布](https://www.sii.edu.cn/2026/1208/c14a1472/page.htm) · [Base 模型卡](https://huggingface.co/nex-agi/Nex-N3-266B-Base) · [权重文件清单](https://huggingface.co/nex-agi/Nex-N3-266B-Base/tree/main) · [Phase3 模型卡](https://huggingface.co/nex-agi/Nex-N3-266B-Phase3) · [数据卡及许可](https://huggingface.co/datasets/nex-agi/Nex-N3-266B-Base-PretrainData)。
+来源：[RSI-Exam 1.0 预印本](https://arxiv.org/abs/2612.12838) · [评测口径与限制](https://rsiprogress.com/research/rsi-exam-1-0-v1/)。
 
-## 02｜OpenAI 在训练样本中发现约 40 次「考虑训练会怎样更新模型」
+## 02｜欧盟委托的有害操纵评估，先开放 16 项的运行记录
 
-OpenAI 12 月 8 日披露，在一个内部模型的强化学习后训练中，随机抽取约 50 万条运行轨迹，约 40 条（0.008%）出现模型在输出的推理中考虑：自己当前的选择会让后续训练强化哪种行为。研究者说，样本里的行为总体与训练目标一致，未发现为了在部署时追求冲突目标而在训练时伪装服从的证据。
+欧盟委员会在 12 月 9 日发布受欧洲 AI 办公室委托的研究，使用 19 项评测覆盖 10 类场景。12 月 10 日，参与整理的团队公布：首批 16 项结果的配置和运行细节已按 Every Eval Ever 统一格式发布，便于核对样本筛选、重复次数，以及模拟用户和自动评分器选用的模型。
 
-0.008% 是一种检测方法在这批任务中观察到的比例，不是其他模型或日常聊天的发生率，也不表示所有同类行为都会写进可读轨迹。与其跨报告比百分比，更有用的是问：在同一模型、同一批任务上，改变实验条件后还能否观察到同样的行为？这项观察没有对公开产品作判断。
+价值在于遇到分数差异时可以先查是不是评估条件变了，而不是急着给模型排序。样本和判分条件仍会影响结论；这个报告也不能直接证明某个模型合规，或估计现实用户遇到伤害的概率。
 
-来源：[OpenAI 训练观察与样本说明](https://openai.com/safety-alignment/update-aware-reasoning/)。
+来源：[欧盟委员会报告发布页](https://digital-strategy.ec.europa.eu/en/library/report-evaluates-manipulation-risks-ai-models) · [Hugging Face：首批开放范围](https://huggingface.co/blog/evaleval-eu-ai-office)。
 
-## 03｜Gemini agent 进入 Workspace，企业可控制团队代理和模型选择
+## 03｜Claude Code 2.1.345 支持续跑，已完成的代理不重跑
 
-Google 12 月 9 日宣布，Gemini agent 分批向新的自助客户开放：Business Standard 和 Plus 可以在 Workspace 应用及独立网页和移动端使用，Starter 此轮只有独立网页和移动端。企业组织默认不开放用户自行创建团队 minis（用于重复任务的可配置代理），管理员可以按群组启用。Google Cloud 另称，组织管理员可选择启用 Claude Opus 5.5 和 Sonnet 5.5；OpenAI 模型预览计划从下一周开始，并非当天普遍开放。
+GitHub 发布记录显示，2.1.345 于北京时间 12 月 11 日 06:04 发布。失败或主动停止的工作流可在 `/workflows` 里恢复；发行说明称已经完成的代理不会再次执行。同一版修复了部分长后台会话重启后卡在第一轮，以及后台钩子失败却看不到报错的问题。更早的 2.1.341（北京时间 12 月 10 日 04:25）已修复部分定时任务在多个会话重复运行、或在重启后漏跑的情况。
 
-试点不妨先用一条非敏感流程核对三件事：代理能读哪些文件，换模型后权限是否仍一致，共享的定时任务由谁停用。公告中的管理能力是可检查的功能，没有证明任意租户、套餐或第三方连接都已具备相同的权限边界。
+如果工作流会写仓库、发通知或调用收费接口，升级后值得先用一条无副作用的任务确认恢复时会重走哪些步骤。发行记录说的是已完成代理的处理，不保证一个中途失败的步骤已经产生的外部操作不会重复。本期核对发行说明，没有实测。
 
-来源：[Workspace 分批开放与管理说明](https://workspace.google.com/blog/product-announcements/introducing-the-gemini-agent-and-minis-in-google-workspace) · [Google Cloud 模型与权限说明](https://cloud.google.com/blog/products/ai-machine-learning/whats-new-gemini-agent)。
+来源：[2.1.345 发行说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.345) · [2.1.341 发行说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.341)。
 
-## 04｜LangGraph 1.3.0 停止支持 Python 3.10，子图消息流值得复测
+## 04｜Google AI Ultra 把独立额度开放给七款第三方工具
 
-Python 版 LangGraph 1.3.0 于北京时间 12 月 9 日 06:33 发布。发行说明列出 Python 3.10 支持移除，变化涉及核心库、预构建组件、Python SDK 和 CLI 对应包。新版也整理了消息流处理路径，包括子图和 v2 流式接口。
+Google 12 月 9 日（官网标注日期）宣布试点，初步持续至 2027 年 1 月 9 日。Amp、fx、Hermes Agent、omp、OpenClaw、OpenCode 和 Pi 支持通过内置入口连接个人 Ultra；独立月额度可用 Gemini 4 Neon、Carbon、Hydrogen 与 Gemini 3.5 Flash-Lite，不影响 Google 公告所列 Antigravity、Gemini 应用或 AI Studio 的现有使用限额。试点限符合条件的个人账户或家庭方案管理员；家庭共享成员、Pro、Plus、Workspace 及教育等账户不在本轮开放范围内。
 
-如果线上服务还锁在 Python 3.10，先保留已验证的兼容版，或把运行时升到 Python 3.11 及以上后再锁定新版。依赖嵌套代理实时输出的团队，值得用旧版和新版各跑同一条含子图的流程，确认事件顺序、归属和结束信号，不只比较速度。本期核对了发行记录，没有独立测量流式性能。
+Google 说明，连接只授予推理请求权限，不给第三方应用访问 Gmail、Drive 或 API 密钥的权限。这个权限边界与第三方工具如何处理自己读到的代码、提示和日志是两回事。用本地项目试之前，先核对各工具的数据政策和额度提示；没有看到统一的具体额度数字，不预估可跑多少任务。
 
-来源：[LangGraph 1.3.0 发行说明](https://github.com/langchain-ai/langgraph/releases/tag/1.3.0) · [流式路径变更 #10072](https://github.com/langchain-ai/langgraph/pull/10072)。
+来源：[Google：试点工具、资格与权限](https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/)。
+
+**API 迁移提醒。** OpenAI 弃用表列明 12 月 11 日是初代 GPT-5、GPT-5 mini/nano/pro 和 o3/o3-pro（含表列快照）的计划停用日期。未确认具体生效时刻；这不是 ChatGPT 界面的产品下线通知。仍锁定这些型号的定时任务，可按替代型号先复测工具调用和结构化输出。[OpenAI API 弃用与替代表](https://developers.openai.com/api/docs/deprecations)。
 
 ## 每日 GitHub AI 热点
 
-12 月 10 日 09:01（北京时间，分钟近似）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 和「stars today」取自同一页，后者不是精确滚动 24 小时。以下仓库在采样时未归档；核对了项目说明与代码许可，未安装试跑。
+12 月 11 日 08:59（北京时间，分钟近似）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 和「stars today」来自同页；增星不是精确滚动 24 小时。以下项目在采样时未归档，核对了仓库说明与代码许可，未安装试跑。
 
 | 项目 | 累计 star | 日榜增星 | 用途、许可与边界 |
 | --- | ---: | ---: | --- |
-| [Hindsight](https://github.com/hindsightai/hindsight) | 68,359 | +1,573 | MIT。代理记忆服务，提供写入、回忆和归纳接口，可自行托管。选用外部模型时，应先弄清哪些内容会出站，以及删除时归纳结果是否一并清理。 |
-| [LangBot](https://github.com/langbot-app/LangBot) | 20,617 | +265 | Apache-2.0。面向飞书、企业微信、Slack 等平台的机器人编排，工作流功能标为 Beta。上线前分别核对连接器支持、机器人权限与模型数据去向。 |
-| [Context Mode](https://github.com/mksglu/context-mode) | 35,400 | +114 | 本地编码代理插件，用 SQLite 索引保留长工具输出供按需检索。代码采用 [Elastic License 2.0](https://github.com/mksglu/context-mode/blob/main/LICENSE)，限制向第三方提供托管服务；与单独的付费 Gateway 区分。 |
-| [Magnitude](https://github.com/magnitudedev/magnitude) | 14,823 | +1,598 | Apache-2.0。本地推理引擎把支持的模型分布在显存、内存与 SSD。模型能载入不代表速度足够；部署前用目标模型查并发时的延迟和 SSD 读取压力。 |
+| [Hermes Agent](https://github.com/NousResearch/hermes-agent) | 270,229 | +384 | 主仓代码为 MIT，可运行带持久记忆和技能的代理，也在本期 Ultra 试点名单。仓库支持从其他代理迁移配置；默认先核对迁移范围，不把 API 密钥打包当作必要步骤。推理服务另有条款。 |
+| [MiniMax Code](https://github.com/MiniMax-AI/minimax-code) | 2,992 | +201 | 终端编码代理和可嵌入的运行时，支持自带密钥接入多种 API 协议。第一方代码默认 MIT，个别文件、包及依赖许可另计。项目方的省 token 比较不等于任意模型或项目的成本实测。 |
+| [World Monitor](https://github.com/koala73/worldmonitor) | 92,280 | +239 | AGPL-3.0，聚合新闻和市场等公开来源，可接本地模型辅助整理。适合做线索面板；时间戳、上游数据许可和原始报道仍要逐项核对。 |
+| [Magnitude](https://github.com/magnitudedev/magnitude) | 16,479 | +1,741 | Apache-2.0。让支持的模型跨显存、内存和 SSD 分层运行。可先为目标模型测并发时的首词等待和长输出速度，避免把「装得下」当「用得快」。模型权重按各自许可。 |
 
-[上一期：2026-12-09 · 第 048 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-09.md)
+[上一期：2026-12-10 · 第 049 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-10.md)
