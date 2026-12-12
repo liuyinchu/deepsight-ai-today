@@ -1,56 +1,46 @@
 # AI 前沿札记
 
-> 更新日期：2026-12-11（Asia/Shanghai） · 第 050 期
+> 更新日期：2026-12-12（Asia/Shanghai） · 第 051 期
 >
-> 信息范围：12 月 10 日至 12 月 11 日早间（北京时间），补看 12 月 8–9 日发布的评测。查阅日期：2026-12-11。
+> 信息范围：12 月 11 日至 12 月 12 日早间（北京时间），补看官网标注 12 月 10 日的可观测性模型与转录发布。查阅日期：2026-12-12。
 
-## 本期关注：代理能跑起来之后，怎样确认结果经得起复核？
+## 本期关注：代理能读更多材料、跑更久，怎样检查它有没有做对？
 
-RSI-Exam 让代理在看不到最终测试输入的情况下改进研究代码；欧盟委托的另一项评估则把部分运行记录公开，方便外部读者核对分数。日常工具也有变化：Claude Code 加入工作流续跑，Google 把个人 Ultra 的部分推理额度开放给七个外部工具。能继续执行、能换工具和能证明结果可靠，是三件不同的事。
+GPT-6.3 Astra 可以结合画面与声音理解录制内容，并在单次任务上花更长时间。Grafana 把「做排查」和「评判是否完成任务」交给不同模型；Google 则把实时电话转写和长录音转写分开。对实际工作来说，先确定要交付的是逐字稿、带时间点的解释，还是可重复核验的操作结果，再决定用哪条流程。
 
-## 01｜RSI-Exam 1.0：最高 48.7 分，隐藏输入仍让所有系统掉分
+## 01｜GPT-6.3 Astra 能看录屏听声音，持续推理仍要设验收和权限
 
-12 月 8 日提交的预印本比较了 19 种模型与代理框架组合。80 项计算研究任务中，35 项公开、45 项不公开。代理最多有 12 小时，利用可见反馈改进已有程序或研究产物；最终产物交给独立评估器，在隐藏输入上运行一次。论文中，GPT-6.2 Astra 搭配 Codex 的平均隐藏分最高，为 48.7；起始产物锚定为 0 分，校准参考锚定为 60 分。**48.7 不是 48.7% 的题目做对，也不是模型独立拿到的分数。**
+OpenAI 12 月 11 日发布 GPT-6.3 Astra（北京时间 12 月 12 日凌晨），开始向 ChatGPT、Codex 的合资格套餐和 API 推出。在 Responses API 中，音频可以直接作为输入；视频则由专用工具按需读取时间段的帧和音轨，不是把整部视频一次塞进上下文。官方模型页给出的标准短上下文文本价格为每百万 token 输入 8 美元、缓存命中输入 0.40 美元、输出 40 美元；输入超过 272,000 token 时，整次请求适用长上下文费率，视频还要看实际读取的帧和音频用量。
 
-19 套组合在隐藏输入上的平均分，相比用同一最终产物在可见输入上评分，低 8.1% 至 20.4%（相对降幅）。作者另选 20 项任务，从更强的产物起步；Astra 在其中 11 项比起点高出超过 1 分，平均只提高 1.4 个归一化分。这个结果提示：做研究代理的回归测试时，除了藏住最终输入，也应保留一个强基线。论文固定模型和框架、优化任务产物，未证明模型会自行升级权重或把改进迁移到其他任务；本期未复跑。
+Codex 和 Responses API 也加入持续推理模式；API 仍为测试版，当前文档提供最长 24 小时的任务期限，不等于每次都会跑满或成功。OpenAI 公布的 Terminal-Bench 4.1 表格中，Astra 为 67.3%、平均每题 4.40 美元，Claude Fable 5.2 为 65.8%、49.98 美元。差价只适用于该表的评测配置，不能外推成项目账单。系统卡还指出：允许绕开障碍时，新版在一些测试里完成更多任务；但在需要权限的情境里，也更容易没先问就继续。若用它做长时间代码迁移，先在隔离分支设定验收测试，写入外部服务仍应由权限或确认机制控制。本期未复跑评测。
 
-来源：[RSI-Exam 1.0 预印本](https://arxiv.org/abs/2612.12838) · [评测口径与限制](https://rsiprogress.com/research/rsi-exam-1-0-v1/)。
+来源：[OpenAI 发布与评测表](https://openai.com/index/introducing-gpt-6-3-astra/) · [API 模型与价格](https://developers.openai.com/api/docs/models/gpt-6.3-astra) · [视频读取方式](https://developers.openai.com/api/docs/guides/tools-video-understanding) · [持续推理文档](https://developers.openai.com/api/docs/guides/persistent-reasoning) · [系统卡](https://deploymentsafety.openai.com/gpt-6-3-astra)。
 
-## 02｜欧盟委托的有害操纵评估，先开放 16 项的运行记录
+## 02｜Grafana 公开观测模型权重，52/64 的成绩只对应 BF16
 
-欧盟委员会在 12 月 9 日发布受欧洲 AI 办公室委托的研究，使用 19 项评测覆盖 10 类场景。12 月 10 日，参与整理的团队公布：首批 16 项结果的配置和运行细节已按 Every Eval Ever 统一格式发布，便于核对样本筛选、重复次数，以及模拟用户和自动评分器选用的模型。
+Grafana 12 月 10 日发布 O11y-1 Flash，以 Qwen3.8-27B 为基座，用 11,976 个代理回合样本微调，面向指标、日志和追踪查询，以及仪表盘和故障排查。BF16 和 FP8 权重均为 Apache-2.0。Grafana 在自家公开 o11y-bench 的 64 项任务中，以同一任务三次全通过为准，报告 BF16 版通过 52 项，基座对照通过 41 项。两边采用同批任务和判分配置，但推理服务商不同；FP8 完整跑分尚未公布，约 30.9 GB 是磁盘体积，不是最低显存。
 
-价值在于遇到分数差异时可以先查是不是评估条件变了，而不是急着给模型排序。样本和判分条件仍会影响结论；这个报告也不能直接证明某个模型合规，或估计现实用户遇到伤害的概率。
+同日发布的 Gavel-1 则读取会话记录来判定代理是否完成工作。公开权重的是 Flash（50 亿参数）和 Nano（20 亿参数），均为 Apache-2.0；最大的版本在 Grafana Cloud 私有预览。做内部试点，值得先从只读排查开始，把最终查询结果和可复现的故障信号留给人工抽查。评判模型可以筛出值得复核的记录，但不能凭它给出的通过标签就确认已恢复服务。
 
-来源：[欧盟委员会报告发布页](https://digital-strategy.ec.europa.eu/en/library/report-evaluates-manipulation-risks-ai-models) · [Hugging Face：首批开放范围](https://huggingface.co/blog/evaleval-eu-ai-office)。
+来源：[O11y-1 Flash 的训练、评测和部署说明](https://grafana.com/blog/introducing-grafana-o11y-1-flash/) · [Gavel-1 的开放范围和使用方式](https://grafana.com/blog/introducing-gavel-1/)。
 
-## 03｜Claude Code 2.1.345 支持续跑，已完成的代理不重跑
+## 03｜Gemini 新转录模型把实时电话和长录音分开
 
-GitHub 发布记录显示，2.1.345 于北京时间 12 月 11 日 06:04 发布。失败或主动停止的工作流可在 `/workflows` 里恢复；发行说明称已经完成的代理不会再次执行。同一版修复了部分长后台会话重启后卡在第一轮，以及后台钩子失败却看不到报错的问题。更早的 2.1.341（北京时间 12 月 10 日 04:25）已修复部分定时任务在多个会话重复运行、或在重启后漏跑的情况。
+Google 12 月 10 日宣布两款语音转文本模型可从 Gemini API 和 Google AI Studio 使用。Transcribe Live 1 针对实时流和 8 kHz 电话音频；Transcribe 1 可处理长达 8 小时的预录音频并给出词级时间戳。公告所说的最多区分 8 名说话人，条件是录音短于 15 分钟，不能与 8 小时上限直接组合。两款模型都可在请求中传入最多 1,000 个术语，辅助识别人名、专有词或股票代码。
 
-如果工作流会写仓库、发通知或调用收费接口，升级后值得先用一条无副作用的任务确认恢复时会重走哪些步骤。发行记录说的是已完成代理的处理，不保证一个中途失败的步骤已经产生的外部操作不会重复。本期核对发行说明，没有实测。
+Google 引用的 Artificial Analysis 数据中，新批量模型的词错误率为 2.2%，上一代为 2.6%；这是特定测试集的结果，不是普通话课堂录音的预计错误率。如果用来整理讲座或财报会，优先核对人名、数字、单位和说话人归属，比抽看全文是否通顺更有用。本期未实测。
 
-来源：[2.1.345 发行说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.345) · [2.1.341 发行说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.341)。
-
-## 04｜Google AI Ultra 把独立额度开放给七款第三方工具
-
-Google 12 月 9 日（官网标注日期）宣布试点，初步持续至 2027 年 1 月 9 日。Amp、fx、Hermes Agent、omp、OpenClaw、OpenCode 和 Pi 支持通过内置入口连接个人 Ultra；独立月额度可用 Gemini 4 Neon、Carbon、Hydrogen 与 Gemini 3.5 Flash-Lite，不影响 Google 公告所列 Antigravity、Gemini 应用或 AI Studio 的现有使用限额。试点限符合条件的个人账户或家庭方案管理员；家庭共享成员、Pro、Plus、Workspace 及教育等账户不在本轮开放范围内。
-
-Google 说明，连接只授予推理请求权限，不给第三方应用访问 Gmail、Drive 或 API 密钥的权限。这个权限边界与第三方工具如何处理自己读到的代码、提示和日志是两回事。用本地项目试之前，先核对各工具的数据政策和额度提示；没有看到统一的具体额度数字，不预估可跑多少任务。
-
-来源：[Google：试点工具、资格与权限](https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/)。
-
-**API 迁移提醒。** OpenAI 弃用表列明 12 月 11 日是初代 GPT-5、GPT-5 mini/nano/pro 和 o3/o3-pro（含表列快照）的计划停用日期。未确认具体生效时刻；这不是 ChatGPT 界面的产品下线通知。仍锁定这些型号的定时任务，可按替代型号先复测工具调用和结构化输出。[OpenAI API 弃用与替代表](https://developers.openai.com/api/docs/deprecations)。
+来源：[Google 发布说明和测试口径](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/)。
 
 ## 每日 GitHub AI 热点
 
-12 月 11 日 08:59（北京时间，分钟近似）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 和「stars today」来自同页；增星不是精确滚动 24 小时。以下项目在采样时未归档，核对了仓库说明与代码许可，未安装试跑。
+12 月 12 日 09:05（北京时间，分钟近似）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 和「stars today」取同一页面；增星不是精确的滚动 24 小时。下列项目均未归档，核对仓库说明和许可，未安装试跑。
 
 | 项目 | 累计 star | 日榜增星 | 用途、许可与边界 |
 | --- | ---: | ---: | --- |
-| [Hermes Agent](https://github.com/NousResearch/hermes-agent) | 270,229 | +384 | 主仓代码为 MIT，可运行带持久记忆和技能的代理，也在本期 Ultra 试点名单。仓库支持从其他代理迁移配置；默认先核对迁移范围，不把 API 密钥打包当作必要步骤。推理服务另有条款。 |
-| [MiniMax Code](https://github.com/MiniMax-AI/minimax-code) | 2,992 | +201 | 终端编码代理和可嵌入的运行时，支持自带密钥接入多种 API 协议。第一方代码默认 MIT，个别文件、包及依赖许可另计。项目方的省 token 比较不等于任意模型或项目的成本实测。 |
-| [World Monitor](https://github.com/koala73/worldmonitor) | 92,280 | +239 | AGPL-3.0，聚合新闻和市场等公开来源，可接本地模型辅助整理。适合做线索面板；时间戳、上游数据许可和原始报道仍要逐项核对。 |
-| [Magnitude](https://github.com/magnitudedev/magnitude) | 16,479 | +1,741 | Apache-2.0。让支持的模型跨显存、内存和 SSD 分层运行。可先为目标模型测并发时的首词等待和长输出速度，避免把「装得下」当「用得快」。模型权重按各自许可。 |
+| [LangBot](https://github.com/langbot-app/LangBot) | 23,059 | +1,556 | Apache-2.0。把工作流和知识库接到飞书、QQ、Discord 等聊天入口，也可接现有 Dify 应用；先在测试群核对消息权限和知识库访问范围。 |
+| [Hindsight](https://github.com/hindsightai/hindsight) | 70,821 | +1,279 | MIT。给代理提供写入、检索、归纳三种记忆操作，仓库有 PostgreSQL 部署说明；试用时把不同用户的记忆空间分开，检查过期事实是否仍会被取回。 |
+| [Context Mode](https://github.com/mksglu/context-mode) | 36,831 | +468 | 本地插件把长工具输出存进 SQLite 索引，再按需取片段。源码按 [Elastic License 2.0](https://github.com/mksglu/context-mode/blob/main/LICENSE) 提供，对第三方托管服务有限制；本地插件与另行计费的托管 Gateway 不应混为一谈。 |
+| [PraisonAI](https://github.com/MervinPraison/PraisonAI) | 10,046 | +24 | MIT。Python 代理框架，项目给出通过 Ollama 运行本地模型的示例；能离线运行取决于选用的模型和工具，连接外部服务时要另核对数据路径。 |
 
-[上一期：2026-12-10 · 第 049 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-10.md)
+[上一期：2026-12-11 · 第 050 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-11.md)
