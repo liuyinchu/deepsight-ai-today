@@ -1,46 +1,46 @@
 # AI 前沿札记
 
-> 更新日期：2026-12-12（Asia/Shanghai） · 第 051 期
+> 更新日期：2026-12-13（Asia/Shanghai） · 第 052 期
 >
-> 信息范围：12 月 11 日至 12 月 12 日早间（北京时间），补看官网标注 12 月 10 日的可观测性模型与转录发布。查阅日期：2026-12-12。
+> 信息范围：12 月 12 日至 12 月 13 日早间（北京时间），补看 12 月 11 日凌晨公开的 Mini-Frontier-Lab 论文。查阅日期：2026-12-13。
 
-## 本期关注：代理能读更多材料、跑更久，怎样检查它有没有做对？
+## 本期关注：跑得快、跑完了、做成了，怎么分别验证？
 
-GPT-6.3 Astra 可以结合画面与声音理解录制内容，并在单次任务上花更长时间。Grafana 把「做排查」和「评判是否完成任务」交给不同模型；Google 则把实时电话转写和长录音转写分开。对实际工作来说，先确定要交付的是逐字稿、带时间点的解释，还是可重复核验的操作结果，再决定用哪条流程。
+Cloudflare 开源了一个能在特定负载下跑得更快、但不准备用于部署新模型的推理引擎。LangChain 开始把没收到结束信号的流当成错误。Mini-Frontier-Lab 则让代理拿上一步产物继续训练，检验它能否做出达到门槛的结果。这三条消息分别对应要核对的三件事：性能有没有提升、传输是否完整、最后的结果是否达标。
 
-## 01｜GPT-6.3 Astra 能看录屏听声音，持续推理仍要设验收和权限
+## 01｜Cloudflare 开源 Infire：特定负载跑得快，不代表适合迁移生产
 
-OpenAI 12 月 11 日发布 GPT-6.3 Astra（北京时间 12 月 12 日凌晨），开始向 ChatGPT、Codex 的合资格套餐和 API 推出。在 Responses API 中，音频可以直接作为输入；视频则由专用工具按需读取时间段的帧和音轨，不是把整部视频一次塞进上下文。官方模型页给出的标准短上下文文本价格为每百万 token 输入 8 美元、缓存命中输入 0.40 美元、输出 40 美元；输入超过 272,000 token 时，整次请求适用长上下文费率，视频还要看实际读取的帧和音频用量。
+Cloudflare 在 12 月 11 日的工程博客中公开了 Rust 推理引擎 Infire，代码采用 Apache-2.0，不包含模型权重。它曾用来在 Workers AI 上运行 Llama 3.1 8B，也支持 Kimi K2 系列文本模型。Kimi K2.7 Code 的文档示例使用 8 张 H200，编译需要 NVIDIA 驱动及 CUDA 13.0 或更新版本。
 
-Codex 和 Responses API 也加入持续推理模式；API 仍为测试版，当前文档提供最长 24 小时的任务期限，不等于每次都会跑满或成功。OpenAI 公布的 Terminal-Bench 4.1 表格中，Astra 为 67.3%、平均每题 4.40 美元，Claude Fable 5.2 为 65.8%、49.98 美元。差价只适用于该表的评测配置，不能外推成项目账单。系统卡还指出：允许绕开障碍时，新版在一些测试里完成更多任务；但在需要权限的情境里，也更容易没先问就继续。若用它做长时间代码迁移，先在隔离分支设定验收测试，写入外部服务仍应由权限或确认机制控制。本期未复跑评测。
+Cloudflare 在每台 8 张 H200 的内部测试中，报告 Kimi K2.7 Code 在较高并发下，相比 **SGLang 0.5.18**，处理提示词的预填充最高快约 **44%**，逐 token 生成的解码最高快约 **14%**。这两个数字是不同阶段的峰值，不是整条请求的提速，也没有与当前 SGLang 1.0 作同条件对照。Cloudflare 同时说明，目前不打算用 Infire 部署新模型，仓库将其作为研究参考。若要借鉴，可以先比较自己的提示词长度、并发与首 token 延迟，再决定是否值得复用它的做法；不要仅凭单项数字更换整套服务。本期未复跑。
 
-来源：[OpenAI 发布与评测表](https://openai.com/index/introducing-gpt-6-3-astra/) · [API 模型与价格](https://developers.openai.com/api/docs/models/gpt-6.3-astra) · [视频读取方式](https://developers.openai.com/api/docs/guides/tools-video-understanding) · [持续推理文档](https://developers.openai.com/api/docs/guides/persistent-reasoning) · [系统卡](https://deploymentsafety.openai.com/gpt-6-3-astra)。
+来源：[Cloudflare 工程博客：基准与部署选择](https://blog.cloudflare.com/open-sourcing-infire/) · [Infire 仓库：依赖与支持范围](https://github.com/cloudflareresearch/infire)。
 
-## 02｜Grafana 公开观测模型权重，52/64 的成绩只对应 BF16
+## 02｜LangChain：流断了，就不要把半截输出当最终结果
 
-Grafana 12 月 10 日发布 O11y-1 Flash，以 Qwen3.8-27B 为基座，用 11,976 个代理回合样本微调，面向指标、日志和追踪查询，以及仪表盘和故障排查。BF16 和 FP8 权重均为 Apache-2.0。Grafana 在自家公开 o11y-bench 的 64 项任务中，以同一任务三次全通过为准，报告 BF16 版通过 52 项，基座对照通过 41 项。两边采用同批任务和判分配置，但推理服务商不同；FP8 完整跑分尚未公布，约 30.9 GB 是磁盘体积，不是最低显存。
+12 月 12 日发布的 `langchain-openai 1.8.9` 在 `ChatOpenAI` 使用 OpenAI 官方 API 的默认路径上开启了结束信号检查。如果流在应有的终止标记之前断开，就抛出 `IncompleteStreamError`，而不是把已经收到的部分当成完整回复。Chat Completions 检查 `finish_reason`，Responses API 以终止事件为准；检测到终止事件也不等于业务结果已经验收。实现要求 `langchain-core >= 1.9.3`。自定义兼容地址、代理或客户端，以及 `AzureChatOpenAI`，默认不启用这项新检查。
 
-同日发布的 Gavel-1 则读取会话记录来判定代理是否完成工作。公开权重的是 Flash（50 亿参数）和 Nano（20 亿参数），均为 Apache-2.0；最大的版本在 Grafana Cloud 私有预览。做内部试点，值得先从只读排查开始，把最终查询结果和可复现的故障信号留给人工抽查。评判模型可以筛出值得复核的记录，但不能凭它给出的通过标签就确认已恢复服务。
+对边接收边展示的应用，界面仍可显示已收到的文字，但要把它和“已完成”分开。升级前可用一条故意中断的测试流，检查 UI 是否把状态标为失败、系统是否误保存半截结果，以及重试时是否重复触发已执行的外部操作。“可重试”描述的是错误类型，不意味着操作可以无条件重放。本期核对了发布说明与实现说明，未实测。
 
-来源：[O11y-1 Flash 的训练、评测和部署说明](https://grafana.com/blog/introducing-grafana-o11y-1-flash/) · [Gavel-1 的开放范围和使用方式](https://grafana.com/blog/introducing-gavel-1/)。
+来源：[1.8.9 发布记录](https://github.com/langchain-ai/langchain/releases/tag/langchain-openai%3D%3D1.8.9) · [实现说明：终止信号与默认启用条件](https://github.com/langchain-ai/langchain/pull/42351) · [PyPI 发布与日期](https://pypi.org/project/langchain-openai/1.8.9/)。
 
-## 03｜Gemini 新转录模型把实时电话和长录音分开
+## 03｜Mini-Frontier-Lab：训练代理做出的模型，要能交给下一阶段继续用
 
-Google 12 月 10 日宣布两款语音转文本模型可从 Gemini API 和 Google AI Studio 使用。Transcribe Live 1 针对实时流和 8 kHz 电话音频；Transcribe 1 可处理长达 8 小时的预录音频并给出词级时间戳。公告所说的最多区分 8 名说话人，条件是录音短于 15 分钟，不能与 8 小时上限直接组合。两款模型都可在请求中传入最多 1,000 个术语，辅助识别人名、专有词或股票代码。
+论文于 12 月 10 日提交 arXiv（北京时间 12 月 11 日凌晨）。作者设计了 **29 项**开放式研究任务，用单节点 **8 张 GPU** 的环境评估代理。整链测试从中选出 5 项，把预训练、中期训练、监督微调、强化学习和人类反馈强化学习串在一起：上一阶段生成的产物直接进入下一阶段，而不是每一步都从准备好的输入重新开始。
 
-Google 引用的 Artificial Analysis 数据中，新批量模型的词错误率为 2.2%，上一代为 2.6%；这是特定测试集的结果，不是普通话课堂录音的预计错误率。如果用来整理讲座或财报会，优先核对人名、数字、单位和说话人归属，比抽看全文是否通顺更有用。本期未实测。
+论文对 8 个模型的测试里，最好的 **3.4%** 是达到人手设定的高门槛的平均单次通过率（pass@1），不是五阶段整链的通过率，也不等于只有 3.4% 的任务有任何进展。更值得借用的是验收方式：做训练流水线时，除了记录每一步的局部指标，还要看上一阶段的检查点能否交给下一阶段、最终结果是否改善。这份预印本没有证明代理不能完成别的科研任务，本期未重跑。
 
-来源：[Google 发布说明和测试口径](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/)。
+来源：[arXiv v1 论文与评测设置](https://arxiv.org/abs/2612.17333) · [项目页：任务与通过率定义](https://mini-frontier-lab.ai/)。
 
 ## 每日 GitHub AI 热点
 
-12 月 12 日 09:05（北京时间，分钟近似）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 和「stars today」取同一页面；增星不是精确的滚动 24 小时。下列项目均未归档，核对仓库说明和许可，未安装试跑。
+12 月 13 日约 08:57（北京时间）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 与「stars today」取自同一页面；增星不是精确的滚动 24 小时。四个仓库均未归档；核对仓库说明与许可，未安装或实测。
 
 | 项目 | 累计 star | 日榜增星 | 用途、许可与边界 |
 | --- | ---: | ---: | --- |
-| [LangBot](https://github.com/langbot-app/LangBot) | 23,059 | +1,556 | Apache-2.0。把工作流和知识库接到飞书、QQ、Discord 等聊天入口，也可接现有 Dify 应用；先在测试群核对消息权限和知识库访问范围。 |
-| [Hindsight](https://github.com/hindsightai/hindsight) | 70,821 | +1,279 | MIT。给代理提供写入、检索、归纳三种记忆操作，仓库有 PostgreSQL 部署说明；试用时把不同用户的记忆空间分开，检查过期事实是否仍会被取回。 |
-| [Context Mode](https://github.com/mksglu/context-mode) | 36,831 | +468 | 本地插件把长工具输出存进 SQLite 索引，再按需取片段。源码按 [Elastic License 2.0](https://github.com/mksglu/context-mode/blob/main/LICENSE) 提供，对第三方托管服务有限制；本地插件与另行计费的托管 Gateway 不应混为一谈。 |
-| [PraisonAI](https://github.com/MervinPraison/PraisonAI) | 10,046 | +24 | MIT。Python 代理框架，项目给出通过 Ollama 运行本地模型的示例；能离线运行取决于选用的模型和工具，连接外部服务时要另核对数据路径。 |
+| [Ponytail](https://github.com/DietrichGebert/ponytail) | 210,624 | +1,109 | MIT。给编码代理加一套先复用现有实现、再补最小改动的规则和技能。仓库公布的节省数字来自其 Claude Code 评测；接入前先审阅会加载的规则和钩子。 |
+| [Hermes Agent](https://github.com/NousResearch/hermes-agent) | 271,137 | +342 | 主仓 [MIT](https://github.com/NousResearch/hermes-agent/blob/main/LICENSE)。给代理接入会话检索、技能、定时任务和多个聊天入口；本期继续上榜，跨端使用时先检查不同入口的授权与记忆范围。 |
+| [Weave Router](https://github.com/weave-os/router) | 6,300 | +293 | Apache-2.0。代理层逐请求选择模型，可托管或自建；文档指出自建版可用的本地分类策略是简化的固定版本。评估时把错路由率、模型账单、提示词流向分开看，不套用宣传中的降本比例。 |
+| [OpenBot](https://github.com/CopilotKit/OpenBot) | 15,529 | +229 | 主仓代码 MIT。可部署代理工作区并接入外部代理；Kubernetes 的团队部署还涉及独立授权的 CopilotKit Intelligence，先区分试用与生产条件。 |
 
-[上一期：2026-12-11 · 第 050 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-11.md)
+[上一期：2026-12-12 · 第 051 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-12.md)
