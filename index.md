@@ -1,46 +1,46 @@
 # AI 前沿札记
 
-> 更新日期：2026-12-13（Asia/Shanghai） · 第 052 期
+> 更新日期：2026-12-14（Asia/Shanghai） · 第 053 期
 >
-> 信息范围：12 月 12 日至 12 月 13 日早间（北京时间），补看 12 月 11 日凌晨公开的 Mini-Frontier-Lab 论文。查阅日期：2026-12-13。
+> 信息范围：12 月 13 日早间至 12 月 14 日早间（北京时间）。补看 12 月 12 日刊出的四川风场研究，以及 12 月 11 日公布的开放基座。查阅日期：2026-12-14。
 
-## 本期关注：跑得快、跑完了、做成了，怎么分别验证？
+## 本期速览
 
-Cloudflare 开源了一个能在特定负载下跑得更快、但不准备用于部署新模型的推理引擎。LangChain 开始把没收到结束信号的流当成错误。Mini-Frontier-Lab 则让代理拿上一步产物继续训练，检验它能否做出达到门槛的结果。这三条消息分别对应要核对的三件事：性能有没有提升、传输是否完整、最后的结果是否达标。
+- **四川山区风速研究：地图更准，不代表新站点也更准。** 同一模型在参与过训练的 43 个站点上降低了误差，却在留站测试中输给双三次插值。做风资源评估时，这两组结果的用途不同。
+- **Inkling 2 Mini 公开了后训练之前的权重。** 可接收图文，适合研究和微调；下载约 20 GB，官方建议本地推理显存至少 32 GB，不能当现成聊天助手。
+- **阿里云百炼把 12 月 14 日列为决策模型预览版下线日。** 工单分类、质检等流程若还在用旧模型 ID，应检查切换和计费。
 
-## 01｜Cloudflare 开源 Infire：特定负载跑得快，不代表适合迁移生产
+## 01｜四川风场研究：已知站点误差下降，换个站点还不如插值
 
-Cloudflare 在 12 月 11 日的工程博客中公开了 Rust 推理引擎 Infire，代码采用 Apache-2.0，不包含模型权重。它曾用来在 Workers AI 上运行 Llama 3.1 8B，也支持 Kimi K2 系列文本模型。Kimi K2.7 Code 的文档示例使用 8 张 H200，编译需要 NVIDIA 驱动及 CUDA 13.0 或更新版本。
+12 月 12 日，*npj Climate and Atmospheric Science* 刊出一项四川及邻近山地的风速研究。作者用地形引导模型把 ERA5 的 0.25° 资料细化到 0.0625°，约 6 公里。在 2023–2024 年测试期，相比双三次插值，网格风速的均方根误差由 **1.177 降至 0.726 米/秒**；在 43 个气象站上，日均风速误差由 **1.143 降至 0.880 米/秒**。这 43 个站点的较早年份观测参与了训练，测试年份的观测则没有。
 
-Cloudflare 在每台 8 张 H200 的内部测试中，报告 Kimi K2.7 Code 在较高并发下，相比 **SGLang 0.5.18**，处理提示词的预填充最高快约 **44%**，逐 token 生成的解码最高快约 **14%**。这两个数字是不同阶段的峰值，不是整条请求的提速，也没有与当前 SGLang 1.0 作同条件对照。Cloudflare 同时说明，目前不打算用 Infire 部署新模型，仓库将其作为研究参考。若要借鉴，可以先比较自己的提示词长度、并发与首 token 延迟，再决定是否值得复用它的做法；不要仅凭单项数字更换整套服务。本期未复跑。
+**真正影响落地的是留站测试。** 作者轮流把部分测站的观测完全排除在训练之外，十折汇总误差是 **1.322 米/秒**，比插值的 **1.143 米/秒**更高。做山地风资源筛查时，可把它视为补全区域图的一种方法；若关心的是没有实测数据的新位置，就不能引用 23% 的站点降幅作为当地误差保证。研究重建的是历史近地面风速，不是实时预报，也没有验证风机轮毂高度的风况。
 
-来源：[Cloudflare 工程博客：基准与部署选择](https://blog.cloudflare.com/open-sourcing-infire/) · [Infire 仓库：依赖与支持范围](https://github.com/cloudflareresearch/infire)。
+来源：[期刊原文与表 1、表 2、留站检验](https://www.nature.com/articles/s41612-026-01604-4_reference.pdf)（12 月 12 日刊出）。
 
-## 02｜LangChain：流断了，就不要把半截输出当最终结果
+## 02｜Inkling 2 Mini Base：开放的是微调起点，不是另一个对话版
 
-12 月 12 日发布的 `langchain-openai 1.8.9` 在 `ChatOpenAI` 使用 OpenAI 官方 API 的默认路径上开启了结束信号检查。如果流在应有的终止标记之前断开，就抛出 `IncompleteStreamError`，而不是把已经收到的部分当成完整回复。Chat Completions 检查 `finish_reason`，Responses API 以终止事件为准；检测到终止事件也不等于业务结果已经验收。实现要求 `langchain-core >= 1.9.3`。自定义兼容地址、代理或客户端，以及 `AzureChatOpenAI`，默认不启用这项新检查。
+Thinking Machines Lab 于 12 月 11 日公布 **Inkling 2 Mini Base**。与 11 月发布的对话版不同，这次提供的是**后训练之前**的检查点，权重按 Apache-2.0 发布；输入可以是文字或图像，输出是文字。模型卡列出 **264 亿总参数、三轮共享层计算时每个 token 激活约 54 亿参数**。官方混合低精度权重约 **20 GB**，这是下载体积，不是运行显存；对其他 GPU 或平台，官方建议 **32 GB 或以上显存**，长上下文也不应按这个数字保证能跑满。
 
-对边接收边展示的应用，界面仍可显示已收到的文字，但要把它和“已完成”分开。升级前可用一条故意中断的测试流，检查 UI 是否把状态标为失败、系统是否误保存半截结果，以及重试时是否重复触发已执行的外部操作。“可重试”描述的是错误类型，不意味着操作可以无条件重放。本期核对了发布说明与实现说明，未实测。
+值得看的是现在可以分别取得基座和对话版。研究者能以基座为起点实验领域微调，再与经过后训练的版本对照。Tinker 也提供 LoRA 微调和原始文本续写，不必先搭本地服务。基座没有现成的指令遵循、聊天模板与安全后训练，团队也没有为它公布单独的一套基准成绩；不要把对话版的跑分照搬给它。
 
-来源：[1.8.9 发布记录](https://github.com/langchain-ai/langchain/releases/tag/langchain-openai%3D%3D1.8.9) · [实现说明：终止信号与默认启用条件](https://github.com/langchain-ai/langchain/pull/42351) · [PyPI 发布与日期](https://pypi.org/project/langchain-openai/1.8.9/)。
+来源：[Thinking Machines Lab 发布说明](https://thinkingmachines.ai/news/inkling-2-mini-base/) · [模型卡：权重、设备与使用限制](https://thinkingmachines.ai/model-card/inkling-2-mini-base/) · [Hugging Face 权重](https://huggingface.co/thinkingmachines/Inkling-2-Mini-Base)。
 
-## 03｜Mini-Frontier-Lab：训练代理做出的模型，要能交给下一阶段继续用
+## 03｜百炼决策模型：今天到预览版下线日，迁移别只看请求通不通
 
-论文于 12 月 10 日提交 arXiv（北京时间 12 月 11 日凌晨）。作者设计了 **29 项**开放式研究任务，用单节点 **8 张 GPU** 的环境评估代理。整链测试从中选出 5 项，把预训练、中期训练、监督微调、强化学习和人类反馈强化学习串在一起：上一阶段生成的产物直接进入下一阶段，而不是每一步都从准备好的输入重新开始。
+阿里云在 11 月 28 日发出公告，官方 API 文档将 **12 月 14 日**列为 `decision-model-preview` 下线日。正式版模型 ID 是 **`decision-model`**。两者由 System One 接口提供结构化分类、评分或是非判断，不是自由文本生成。官方更新记录还写明，正式版已于 12 月 2 日进入 Token Plan 个人版和团队版，调用消耗 Credits。截稿时没有实测旧 ID 是否已停，也没有把下线日期当成确认停服的具体时刻。
 
-论文对 8 个模型的测试里，最好的 **3.4%** 是达到人手设定的高门槛的平均单次通过率（pass@1），不是五阶段整链的通过率，也不等于只有 3.4% 的任务有任何进展。更值得借用的是验收方式：做训练流水线时，除了记录每一步的局部指标，还要看上一阶段的检查点能否交给下一阶段、最终结果是否改善。这份预印本没有证明代理不能完成别的科研任务，本期未重跑。
+如果模型用于工单分流或质检，先查配置是否仍指向旧 ID；换成正式版后，用一组历史临界样本对照分类结果、置信度和下游规则。即使返回字段没变，分数分布变化也可能让原来的阈值失效。
 
-来源：[arXiv v1 论文与评测设置](https://arxiv.org/abs/2612.17333) · [项目页：任务与通过率定义](https://mini-frontier-lab.ai/)。
+来源：[阿里云下线公告](https://www.aliyun.com/notice/118907) · [System One API](https://help.aliyun.com/zh/model-studio/decision-model-api) · [Token Plan 更新记录](https://help.aliyun.com/zh/model-studio/token-plan-product-updates)。
 
 ## 每日 GitHub AI 热点
 
-12 月 13 日约 08:57（北京时间）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 与「stars today」取自同一页面；增星不是精确的滚动 24 小时。四个仓库均未归档；核对仓库说明与许可，未安装或实测。
+12 月 14 日 **09:00（北京时间）**采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 与榜单的「stars today」取自同一页；后者不是精确的滚动 24 小时。以下两项均未出现在近七期，且仓库未归档；今天上榜不等于今天才发布。
 
 | 项目 | 累计 star | 日榜增星 | 用途、许可与边界 |
 | --- | ---: | ---: | --- |
-| [Ponytail](https://github.com/DietrichGebert/ponytail) | 210,624 | +1,109 | MIT。给编码代理加一套先复用现有实现、再补最小改动的规则和技能。仓库公布的节省数字来自其 Claude Code 评测；接入前先审阅会加载的规则和钩子。 |
-| [Hermes Agent](https://github.com/NousResearch/hermes-agent) | 271,137 | +342 | 主仓 [MIT](https://github.com/NousResearch/hermes-agent/blob/main/LICENSE)。给代理接入会话检索、技能、定时任务和多个聊天入口；本期继续上榜，跨端使用时先检查不同入口的授权与记忆范围。 |
-| [Weave Router](https://github.com/weave-os/router) | 6,300 | +293 | Apache-2.0。代理层逐请求选择模型，可托管或自建；文档指出自建版可用的本地分类策略是简化的固定版本。评估时把错路由率、模型账单、提示词流向分开看，不套用宣传中的降本比例。 |
-| [OpenBot](https://github.com/CopilotKit/OpenBot) | 15,529 | +229 | 主仓代码 MIT。可部署代理工作区并接入外部代理；Kubernetes 的团队部署还涉及独立授权的 CopilotKit Intelligence，先区分试用与生产条件。 |
+| [llmfit](https://github.com/AlexsJones/llmfit) | 40,193 | +202 | **MIT**。读取本机内存、显存和加速器配置，按不同量化规格筛选可尝试的模型。适合下载前缩小范围；结果是资源估算，带长上下文或并发时仍要实测，模型许可也须另查。 |
+| [Kronos](https://github.com/shiyu-coder/Kronos) | 49,068 | +67 | **代码 MIT**。把开高低收与成交量等时间序列作为模型输入，适合做预测基线或复查回测方法；仓库列出三档可下载权重，最大档未开放；[Base 权重](https://huggingface.co/NeoQuasar/Kronos-base)的模型卡也注明 MIT。真实交易表现不能用示例图或星数代替。 |
 
-[上一期：2026-12-12 · 第 051 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-12.md)
+[上一期：2026-12-13 · 第 052 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-13.md)
