@@ -1,46 +1,48 @@
 # AI 前沿札记
 
-> 更新日期：2026-12-14（Asia/Shanghai） · 第 053 期
+> 更新日期：2026-12-15（Asia/Shanghai） · 第 054 期
 >
-> 信息范围：12 月 13 日早间至 12 月 14 日早间（北京时间）。补看 12 月 12 日刊出的四川风场研究，以及 12 月 11 日公布的开放基座。查阅日期：2026-12-14。
+> 信息范围：12 月 14 日 09:00 至 12 月 15 日 09:00（北京时间）。查阅日期：2026-12-15。
 
 ## 本期速览
 
-- **四川山区风速研究：地图更准，不代表新站点也更准。** 同一模型在参与过训练的 43 个站点上降低了误差，却在留站测试中输给双三次插值。做风资源评估时，这两组结果的用途不同。
-- **Inkling 2 Mini 公开了后训练之前的权重。** 可接收图文，适合研究和微调；下载约 20 GB，官方建议本地推理显存至少 32 GB，不能当现成聊天助手。
-- **阿里云百炼把 12 月 14 日列为决策模型预览版下线日。** 工单分类、质检等流程若还在用旧模型 ID，应检查切换和计费。
+- **DeepSeek 同一 API 换到新版 Flash，价格不变。** 已接入 `deepseek-flash` 的应用不用换模型 ID；本地部署也能下载 MIT 权重，但不等于轻量部署。
+- **Gemini 把收件箱提醒做进个人助手。** 它能在同一对话给出日程和邮件摘要；全新 Agent 首批只向四个国家符合条件的用户免费开放。
+- **Seed3D 可以只重做一个部件，再原位装回。** 对商品建模和仿真制作者，这比单纯提高贴图分辨率更省返工。即梦可用，火山引擎 API 尚未在本次公告中上线。
 
-## 01｜四川风场研究：已知站点误差下降，换个站点还不如插值
+## 01｜DeepSeek 更新 Flash：不用换接口，但生产任务值得重测
 
-12 月 12 日，*npj Climate and Atmospheric Science* 刊出一项四川及邻近山地的风速研究。作者用地形引导模型把 ERA5 的 0.25° 资料细化到 0.0625°，约 6 公里。在 2023–2024 年测试期，相比双三次插值，网格风速的均方根误差由 **1.177 降至 0.726 米/秒**；在 43 个气象站上，日均风速误差由 **1.143 降至 0.880 米/秒**。这 43 个站点的较早年份观测参与了训练，测试年份的观测则没有。
+DeepSeek 12 月 14 日发布 **V4.1-Flash-1214**，网页、App 和 API 均切到新版。API 调用方式和价格不变，继续用 `deepseek-flash`。对已经接入的团队，这也是一次无需改配置就会发生的行为变化：平均延迟不一定能代表长任务，重跑几项日常工作流时，最好分别比较完成率和等待最久的那批任务。
 
-**真正影响落地的是留站测试。** 作者轮流把部分测站的观测完全排除在训练之外，十折汇总误差是 **1.322 米/秒**，比插值的 **1.143 米/秒**更高。做山地风资源筛查时，可把它视为补全区域图的一种方法；若关心的是没有实测数据的新位置，就不能引用 23% 的站点降幅作为当地误差保证。研究重建的是历史近地面风速，不是实时预报，也没有验证风机轮毂高度的风况。
+官方模型卡里，**Terminal-Bench 4.1 从上一版的 39.2 升至 61.1**；新版编码代理的评测使用 Claude Code 作为运行框架。项目方将部分提速归因于并行调用工具、减少串行等待，且称总输出长度与上一版接近。这是厂商的基准结果，不是独立复测，也不能当作其他框架或所有请求都以同样比例提速的依据。
 
-来源：[期刊原文与表 1、表 2、留站检验](https://www.nature.com/articles/s41612-026-01604-4_reference.pdf)（12 月 12 日刊出）。
+模型仓库与权重按 **MIT** 发布。按仓库文件清单，权重文件合计约 **510 GB**（十进制），这是下载体积，不是推理所需显存；不要把 API 名称里的 Flash 理解成能直接在普通笔记本运行。
 
-## 02｜Inkling 2 Mini Base：开放的是微调起点，不是另一个对话版
+来源：[DeepSeek API 更新公告](https://api-docs.deepseek.com/updates/#deepseek-v41-flash-1214-update) · [官方模型卡与对照评测](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) · [权重文件清单](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/tree/main)。
 
-Thinking Machines Lab 于 12 月 11 日公布 **Inkling 2 Mini Base**。与 11 月发布的对话版不同，这次提供的是**后训练之前**的检查点，权重按 Apache-2.0 发布；输入可以是文字或图像，输出是文字。模型卡列出 **264 亿总参数、三轮共享层计算时每个 token 激活约 54 亿参数**。官方混合低精度权重约 **20 GB**，这是下载体积，不是运行显存；对其他 GPU 或平台，官方建议 **32 GB 或以上显存**，长上下文也不应按这个数字保证能跑满。
+## 02｜Gemini 个人助手：从等你提问，走到主动提醒
 
-值得看的是现在可以分别取得基座和对话版。研究者能以基座为起点实验领域微调，再与经过后训练的版本对照。Tinker 也提供 LoRA 微调和原始文本续写，不必先搭本地服务。基座没有现成的指令遵循、聊天模板与安全后训练，团队也没有为它公布单独的一套基准成绩；不要把对话版的跑分照搬给它。
+Google 12 月 14 日宣布推出面向个人的新 **Gemini Agent**。它把聊天、计划和后台任务放在一个持续对话里；连接用户所选的 Google 应用后，可以把收件箱要事、日程冲突和优先事项汇成晨间摘要，发现紧急来信时也可主动提醒。值得关注的不是又能起草一封邮件，而是你**不用先知道该去找哪封邮件**。Google 说发送消息、完成购买等重要动作仍有确认环节，不能理解为授权一次后可任意代发或购买。
 
-来源：[Thinking Machines Lab 发布说明](https://thinkingmachines.ai/news/inkling-2-mini-base/) · [模型卡：权重、设备与使用限制](https://thinkingmachines.ai/model-card/inkling-2-mini-base/) · [Hugging Face 权重](https://huggingface.co/thinkingmachines/Inkling-2-Mini-Base)。
+全新 Agent 从美国、加拿大、澳大利亚和韩国向符合条件的用户免费分批推出，覆盖移动端、网页和桌面端，入口是 **Agent** 标签。另有一项独立更新：Android 和 iOS 的 **Gemini Live** 在原本支持 Live 的地区以 70 多种语言陆续增加语音交办、共享屏幕或相机等能力。Live 的推广范围**不等于**个人 Agent 已在同一范围开放。这也不同于 12 月 9 日宣布的企业 Workspace 接入。
 
-## 03｜百炼决策模型：今天到预览版下线日，迁移别只看请求通不通
+来源：[Google 发布公告：个人 Agent、权限及地区](https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-agent/) · [企业 Workspace 上次公告](https://blog.google/company-news/inside-google/message-ceo/gemini-agent-expansion/)（用于区分）。
 
-阿里云在 11 月 28 日发出公告，官方 API 文档将 **12 月 14 日**列为 `decision-model-preview` 下线日。正式版模型 ID 是 **`decision-model`**。两者由 System One 接口提供结构化分类、评分或是非判断，不是自由文本生成。官方更新记录还写明，正式版已于 12 月 2 日进入 Token Plan 个人版和团队版，调用消耗 Credits。截稿时没有实测旧 ID 是否已停，也没有把下线日期当成确认停服的具体时刻。
+## 03｜Seed3D 3.0：局部可修，不必整件重做
 
-如果模型用于工单分流或质检，先查配置是否仍指向旧 ID；换成正式版后，用一组历史临界样本对照分类结果、置信度和下游规则。即使返回字段没变，分数分布变化也可能让原来的阈值失效。
+字节跳动 Seed 于 12 月 14 日发布 **Seed3D 3.0**。从单张参考图拓展到 **1–6 张多视角图**；几何有五档，最高 4K，纹理提供 4K 或 8K。上一代已有先拆分再补全，这次新增**选定部件精修**：例如只调整一个机械外壳，其他部件的几何保留；被修改部件保留其相对坐标，可以放回原位。三维建模师能因此把返工限制在局部，不需要赌整件重生后其他细节还对不对。
 
-来源：[阿里云下线公告](https://www.aliyun.com/notice/118907) · [System One API](https://help.aliyun.com/zh/model-studio/decision-model-api) · [Token Plan 更新记录](https://help.aliyun.com/zh/model-studio/token-plan-product-updates)。
+官方仿真演示不是模型直接交付物理参数：生成之后，还需校准尺寸，再添加质量、摩擦、碰撞体和关节。高分辨率不等于网格适合实时游戏，官方也承认规整低面数网格还要改进。现在可在即梦网页版试用；火山引擎 API 是后续安排，本次公告未给上线时间或价格。
+
+来源：[Seed 官方技术说明、对照与仿真例子](https://seed.bytedance.com/zh/blog/introducing-seed3d-3-0-finer-detail-more-control) · [项目演示](https://seed.bytedance.com/zh/seed3d_3_0)。
 
 ## 每日 GitHub AI 热点
 
-12 月 14 日 **09:00（北京时间）**采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 与榜单的「stars today」取自同一页；后者不是精确的滚动 24 小时。以下两项均未出现在近七期，且仓库未归档；今天上榜不等于今天才发布。
+12 月 15 日 **09:01（北京时间）**采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)；累计 star 与「stars today」取自同一屏，后者不等于精确滚动 24 小时。下列是有实际用途或实质变化的上榜项目，不是采用或安全背书。
 
-| 项目 | 累计 star | 日榜增星 | 用途、许可与边界 |
+| 项目 | 累计 star | 日榜增星 | 用途、版本与边界 |
 | --- | ---: | ---: | --- |
-| [llmfit](https://github.com/AlexsJones/llmfit) | 40,193 | +202 | **MIT**。读取本机内存、显存和加速器配置，按不同量化规格筛选可尝试的模型。适合下载前缩小范围；结果是资源估算，带长上下文或并发时仍要实测，模型许可也须另查。 |
-| [Kronos](https://github.com/shiyu-coder/Kronos) | 49,068 | +67 | **代码 MIT**。把开高低收与成交量等时间序列作为模型输入，适合做预测基线或复查回测方法；仓库列出三档可下载权重，最大档未开放；[Base 权重](https://huggingface.co/NeoQuasar/Kronos-base)的模型卡也注明 MIT。真实交易表现不能用示例图或星数代替。 |
+| [HyperFrames](https://github.com/heygen-com/hyperframes) | 104,208 | +1,514 | **[Apache-2.0](https://github.com/heygen-com/hyperframes/blob/main/LICENSE)**。把 HTML、CSS 和媒体渲染成 MP4，适合用脚本反复出字幕片、图解或相同模板的视频。本地 CLI 要 Node.js 22.19+ 和 FFmpeg；12 月 14 日的 [v0.10.44](https://github.com/heygen-com/hyperframes/releases/tag/v0.10.44) 修复预览无响应时可能卡住渲染的问题。开源渲染器的许可不覆盖第三方素材。 |
+| [Context Mode](https://github.com/mksglu/context-mode) | 40,326 | +1,527 | 日榜增星从第 051 期采样的 +468 升到本期 +1,527，是本期回访依据，而不是同一 24 小时窗口。对长工具输出做本地 SQLite 索引、按需取回；[v2.2.20](https://github.com/mksglu/context-mode/releases/tag/v2.2.20) 调整旧项目清理，按文件活动时间保留仍在用的存储。[Elastic License 2.0](https://github.com/mksglu/context-mode/blob/main/LICENSE) 限制对外提供托管服务；本地插件与托管服务需分别评估。 |
 
-[上一期：2026-12-13 · 第 052 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-13.md)
+[上一期：2026-12-14 · 第 053 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-14.md)
