@@ -1,48 +1,54 @@
 # AI 前沿札记
 
-> 更新日期：2026-12-15（Asia/Shanghai） · 第 054 期
+> 更新日期：2026-12-16（Asia/Shanghai） · 第 055 期
 >
-> 信息范围：12 月 14 日 09:00 至 12 月 15 日 09:00（北京时间）。查阅日期：2026-12-15。
+> 信息范围：2026-12-15 至 2026-12-16（北京时间）；新增内容按来源发布日标注。下列来源均于 12 月 16 日查阅。
 
 ## 本期速览
 
-- **DeepSeek 同一 API 换到新版 Flash，价格不变。** 已接入 `deepseek-flash` 的应用不用换模型 ID；本地部署也能下载 MIT 权重，但不等于轻量部署。
-- **Gemini 把收件箱提醒做进个人助手。** 它能在同一对话给出日程和邮件摘要；全新 Agent 首批只向四个国家符合条件的用户免费开放。
-- **Seed3D 可以只重做一个部件，再原位装回。** 对商品建模和仿真制作者，这比单纯提高贴图分辨率更省返工。即梦可用，火山引擎 API 尚未在本次公告中上线。
+- **有限元云图不只要看懂，还要能说清怎么改。** FRAME 用 4,363 个样例拆开两种能力：解释物理现象，与提出有依据的优化方案。
+- **AI 用得多的行业生产率增长更快，但差距不能全算给 AI。** Anthropic 公开了分析和数据，适合拿来检查不同测量口径为何给出不同答案。
+- **视频制作可用多类参考直接生成长镜头。** PixVerse V7 的网页指南给出最长 60 秒；图片参考数的官方口径不一致，批处理前要先核对入口。
 
-## 01｜DeepSeek 更新 Flash：不用换接口，但生产任务值得重测
+## 01｜FRAME：让模型解释仿真云图，再看它能不能提出可信修改
 
-DeepSeek 12 月 14 日发布 **V4.1-Flash-1214**，网页、App 和 API 均切到新版。API 调用方式和价格不变，继续用 `deepseek-flash`。对已经接入的团队，这也是一次无需改配置就会发生的行为变化：平均延迟不一定能代表长任务，重跑几项日常工作流时，最好分别比较完成率和等待最久的那批任务。
+12 月 15 日，npj Computational Materials 提前在线发表了经同行评审的 FRAME 论文。它不让模型从零跑求解器，而是给出仿真情境与图像，要求模型分别解释物理行为、提出优化策略。4,363 个样例让「能描述应力或变形」与「能提出符合问题约束的修改」可以分开评分。
 
-官方模型卡里，**Terminal-Bench 4.1 从上一版的 39.2 升至 61.1**；新版编码代理的评测使用 Claude Code 作为运行框架。项目方将部分提速归因于并行调用工具、减少串行等待，且称总输出长度与上一版接近。这是厂商的基准结果，不是独立复测，也不能当作其他框架或所有请求都以同样比例提速的依据。
+作者比较了六个通用多模态模型，以及三个开源视觉语言模型微调前后的表现。论文中表现最好的通用模型 GPT-5.1，在问题理解、优化策略两项得到 **4.732/5、4.320/5**。在优化策略任务中，Pixtral-12B 的评判模型分数由 **1.986/5 升到 3.799/5**，论文定义的事实覆盖指标也由 **0.153 升到 0.272**。后两组数字不是同一把尺，不能把较高的文字评分当成覆盖了全部关键事实。作者另做了三名领域专家的抽查；领先模型之间的小差异仍落在参考答案采样噪声内。
 
-模型仓库与权重按 **MIT** 发布。按仓库文件清单，权重文件合计约 **510 GB**（十进制），这是下载体积，不是推理所需显存；不要把 API 名称里的 Flash 理解成能直接在普通笔记本运行。
+**对工程使用的意义：**这类模型适合帮研究者初筛云图、整理物理解释和备选方案。改法能否减少变形或应力，仍要把修改放回相同边界条件下重新求解，不能直接用论文的文本评分验收工程结果。
 
-来源：[DeepSeek API 更新公告](https://api-docs.deepseek.com/updates/#deepseek-v41-flash-1214-update) · [官方模型卡与对照评测](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) · [权重文件清单](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/tree/main)。
+来源：[npj Computational Materials：FRAME 论文](https://www.nature.com/articles/s41524-026-02387-1)（12 月 15 日在线发表）。
 
-## 02｜Gemini 个人助手：从等你提问，走到主动提醒
+## 02｜Anthropic：高 AI 暴露行业生产率加快，因果证据还没跟上
 
-Google 12 月 14 日宣布推出面向个人的新 **Gemini Agent**。它把聊天、计划和后台任务放在一个持续对话里；连接用户所选的 Google 应用后，可以把收件箱要事、日程冲突和优先事项汇成晨间摘要，发现紧急来信时也可主动提醒。值得关注的不是又能起草一封邮件，而是你**不用先知道该去找哪封邮件**。Google 说发送消息、完成购买等重要动作仍有确认环节，不能理解为授权一次后可任意代发或购买。
+12 月 15 日的《Economic Index》把 Claude 对工作任务的使用记录与美国 **63 个行业、截至 2026 年第二季度**的生产率数据相连。按作者定义，AI 暴露最高的四分之一行业从 2025 年以来的年生产率增速，相对各自过往增速，较其他行业多加快约 **6 个百分点**。这是组间增速变化的差，不等于 AI 单独带来了 6 个百分点。
 
-全新 Agent 从美国、加拿大、澳大利亚和韩国向符合条件的用户免费分批推出，覆盖移动端、网页和桌面端，入口是 **Agent** 标签。另有一项独立更新：Android 和 iOS 的 **Gemini Live** 在原本支持 Live 的地区以 70 多种语言陆续增加语音交办、共享屏幕或相机等能力。Live 的推广范围**不等于**个人 Agent 已在同一范围开放。这也不同于 12 月 9 日宣布的企业 Workspace 接入。
+报告给了一个很有用的反例：如果把行业关联直接外推，会得到全国年生产率增速提高约 **4.4 个百分点**；按劳动者自报节省时间推算，量级却约为 **0.4 个百分点**。作者综合证据后给出的 **0.3–1 个百分点/年**是其谨慎估计，不是已经测到的因果效应。高暴露行业原本就存在不同趋势，2025 年这个分界也部分来自对数据的观察。
 
-来源：[Google 发布公告：个人 Agent、权限及地区](https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-agent/) · [企业 Workspace 上次公告](https://blog.google/company-news/inside-google/message-ceo/gemini-agent-expansion/)（用于区分）。
+**怎么用：**读行业报告时，先问「AI 暴露」是模型理论上能做什么，还是已经观察到有人用它做什么。Claude 的用户结构也不能代表所有行业和平台。这次同步开放了处理后的数据，便于对照分类及样本，而不是只能引用报告标题。
 
-## 03｜Seed3D 3.0：局部可修，不必整件重做
+来源：[Anthropic 研究报告](https://www.anthropic.com/research/economic-index-december-2026-report) · [同日数据发布说明](https://www.anthropic.com/research/economic-index-data-release-december-2026)（均为 12 月 15 日）。
 
-字节跳动 Seed 于 12 月 14 日发布 **Seed3D 3.0**。从单张参考图拓展到 **1–6 张多视角图**；几何有五档，最高 4K，纹理提供 4K 或 8K。上一代已有先拆分再补全，这次新增**选定部件精修**：例如只调整一个机械外壳，其他部件的几何保留；被修改部件保留其相对坐标，可以放回原位。三维建模师能因此把返工限制在局部，不需要赌整件重生后其他细节还对不对。
+## 03｜PixVerse V7：多类参考放进同一个视频请求
 
-官方仿真演示不是模型直接交付物理参数：生成之后，还需校准尺寸，再添加质量、摩擦、碰撞体和关节。高分辨率不等于网格适合实时游戏，官方也承认规整低面数网格还要改进。现在可在即梦网页版试用；火山引擎 API 是后续安排，本次公告未给上线时间或价格。
+PixVerse 12 月 15 日发布 V7，公告称网页、移动端及 API 平台开放。网页指南列出文生、图生和参考生成三种模式，时长 **3–60 秒**，最高 **2K（1440p）**；参考模式可混用文字、图片、视频和音频，也能以时间戳指定动作或剪切点。它更适合先试做长分镜、比较不同开场或检查多段素材能否维持一致，而不是只把静态首帧动起来。
 
-来源：[Seed 官方技术说明、对照与仿真例子](https://seed.bytedance.com/zh/blog/introducing-seed3d-3-0-finer-detail-more-control) · [项目演示](https://seed.bytedance.com/zh/seed3d_3_0)。
+**用量边界：**同一官方公告写最多 50 张参考图，网页指南写最多 30 张；不能拿前者当作网页或 API 的统一上限。厂商称 480p 图生视频任务里，15 秒成片生成耗时中位数约 **70 秒**。这是其内部测试，并非 2K 或 60 秒任务的耗时保证。
+
+来源：[PixVerse 发布公告](https://pixverse.ai/en/blog/pixverse-unveils-v7)（12 月 15 日） · [网页参数指南](https://app.pixverse.ai/guide/pixverse-v7)。
+
+## 简讯
+
+- **补记｜Skydive 在 macOS 开始推送。** OpenAI 于 12 月 14 日公告：在 ChatGPT 桌面端用语音或文字看着它操作 Mac；首批为欧洲经济区、英国和瑞士以外的 Pro 用户，以及全球 Business Premium 用户。现阶段不是所有套餐或 Windows 上都能用；可操作屏幕不等于能无人值守地完成同一任务。[OpenAI：Skydive](https://openai.com/index/meet-skydive/)
+- **Qoder 普通账号停用 Kimi-K2.8-Preview。** 12 月 9 日公告指定普通账号 12 月 15 日下线，服务账号延至 2027 年 1 月 15 日。影响的是 Qoder 里固定使用该预览模型的配置，不是 Kimi API 全面下架。[Qoder 下线公告](https://docs.qoder.com/zh/release-notes/kimi-k2-8-preview-retirement)
 
 ## 每日 GitHub AI 热点
 
-12 月 15 日 **09:01（北京时间）**采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)；累计 star 与「stars today」取自同一屏，后者不等于精确滚动 24 小时。下列是有实际用途或实质变化的上榜项目，不是采用或安全背书。
+12 月 16 日 **09:04（北京时间）**采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 与「stars today」来自同一页，后者不是精确滚动 24 小时。核对了仓库与发布说明，未安装验证。
 
-| 项目 | 累计 star | 日榜增星 | 用途、版本与边界 |
+| 仓库 | 累计 star | 日榜增星 | 变更、用途与限制 |
 | --- | ---: | ---: | --- |
-| [HyperFrames](https://github.com/heygen-com/hyperframes) | 104,208 | +1,514 | **[Apache-2.0](https://github.com/heygen-com/hyperframes/blob/main/LICENSE)**。把 HTML、CSS 和媒体渲染成 MP4，适合用脚本反复出字幕片、图解或相同模板的视频。本地 CLI 要 Node.js 22.19+ 和 FFmpeg；12 月 14 日的 [v0.10.44](https://github.com/heygen-com/hyperframes/releases/tag/v0.10.44) 修复预览无响应时可能卡住渲染的问题。开源渲染器的许可不覆盖第三方素材。 |
-| [Context Mode](https://github.com/mksglu/context-mode) | 40,326 | +1,527 | 日榜增星从第 051 期采样的 +468 升到本期 +1,527，是本期回访依据，而不是同一 24 小时窗口。对长工具输出做本地 SQLite 索引、按需取回；[v2.2.20](https://github.com/mksglu/context-mode/releases/tag/v2.2.20) 调整旧项目清理，按文件活动时间保留仍在用的存储。[Elastic License 2.0](https://github.com/mksglu/context-mode/blob/main/LICENSE) 限制对外提供托管服务；本地插件与托管服务需分别评估。 |
-
-[上一期：2026-12-14 · 第 053 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-14.md)
+| [HyperFrames](https://github.com/heygen-com/hyperframes) | 106,758 | +3,193 | **[Apache-2.0](https://github.com/heygen-com/hyperframes/blob/main/LICENSE)**。与上期修预览卡住不同，[v0.10.46](https://github.com/heygen-com/hyperframes/releases/tag/v0.10.46) 限制大量素材并行调用 ffprobe，并释放隐藏捕捉页的视频解码器；对长时间轴和批量渲染更直接。榜单此前为 +1,514，这次 +3,193 是另一次日榜采样。 |
+| [mattpocock/skills](https://github.com/mattpocock/skills) | 348,304 | +953 | **[MIT](https://github.com/mattpocock/skills/blob/main/LICENSE)**。将写规格、拆工单、代码审阅等工作流做成可选技能，适合想拆开用而不想换整套开发流程的团队。安装插件会更新；复制文件可自行修改，但需自己更新。同一个代理用两种方式安装会出现重复技能。 |
+| [openai/plugins](https://github.com/openai/plugins) | 9,208 | +106 | 公开的 Codex 插件示例和清单，适合查插件怎样组合技能、服务连接和安装配置。普通配置和 API key 登录的市场清单不同；未在仓库根目录核到统一许可证，复用前应核对具体插件条款，公开可见不等于获得复制许可。 |
