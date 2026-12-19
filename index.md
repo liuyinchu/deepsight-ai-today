@@ -28,13 +28,13 @@
 
 ## 03｜阶跃 Step 5 Preview：模型 ID 没消失，先看你走哪条通道
 
-阶跃公告确认，**12 月 18 日 12:00（北京时间）**起，订阅制 **Step Plan** 不再接受 `step-5-preview`，推荐在请求的 `model` 字段改用 `step-5`。按量付费 API 暂不受影响。仍能在通用模型目录找到旧 ID，并不代表订阅通道能继续调用；排查失败时先确认请求走的是哪个通道，再验证正式版能否按原流程调用工具、返回结构化结果。不是同一天全平台下线，也不是 12 月 18 日才发布正式版。
+阶跃公告确认，12 月 18 日 12:00（北京时间）起，订阅制 **Step Plan** 不再接受 `step-5-preview`，推荐在请求的 `model` 字段改用 `step-5`。按量付费 API 暂不受影响。仍能在通用模型目录找到旧 ID，并不代表订阅通道能继续调用；排查失败时先确认请求走的是哪个通道，再验证正式版能否按原流程调用工具、返回结构化结果。不是同一天全平台下线，也不是 12 月 18 日才发布正式版。
 
 来源：[阶跃停服公告](https://platform.stepfun.com/docs/zh/announcements/step-5-preview-retirement) · [Step 5 正式发布](https://www.stepfun.com/news/step-5)。
 
 ## 每日 GitHub AI 热点
 
-12 月 19 日 **08:58（北京时间）**采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 与日榜增星取自同一快照；「stars today」不是精确滚动 24 小时，也不是采用量。已对照近七期；未实测下列项目。
+12 月 19 日 08:58（北京时间）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)。累计 star 与日榜增星取自同一快照；「stars today」不是精确滚动 24 小时，也不是采用量。已对照近七期；未实测下列项目。
 
 | 仓库 | 累计 star | 日榜增星 | 用途与限制 |
 | --- | ---: | ---: | --- |
