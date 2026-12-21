@@ -42,6 +42,6 @@ Prime Intellect 的公告标注 12 月 18 日。两种权重在 Hugging Face 的
 | --- | ---: | ---: | --- |
 | [AG-UI](https://github.com/ag-ui-protocol/ag-ui) | 23,347 | +57 | [MIT](https://github.com/ag-ui-protocol/ag-ui/blob/main/LICENSE)。北京时间 12 月 21 日 07:47 [发布](https://github.com/ag-ui-protocol/ag-ui/releases/tag/release/2026-12-20) 的 TypeScript LangGraph 适配器 0.0.50 会明确报告已确认的取消；未确认停止且输出尚未收尾的断流则报错。前端不能再把每次 `RUN_FINISHED` 都当成功，应检查取消结果字段。 |
 | [Knolo](https://github.com/HiveForensics-AI/knolo-core) | 821 | +327 | [Apache-2.0](https://github.com/HiveForensics-AI/knolo-core/blob/main/LICENSE)。把知识库打包成可固定版本、可在另一台机器挂载的文件，适合需要核对代理用了哪份资料的团队。项目的 [Cortex 文档](https://github.com/HiveForensics-AI/knolo-core/blob/main/docs/cortex/README.md) 区分证据检索的可追溯记录与结论正确性；它不代跑模型，也不替人判断来源。 |
-| [DwarfStar / ds4](https://github.com/antirez/ds4) | 25,047 | +202 | [MIT 代码](https://github.com/antirez/ds4/blob/main/LICENSE)，模型权重条款另查。72 小时回看：北京时间 12 月 18 日 21:03 的 [主分支提交](https://github.com/antirez/ds4/commit/e87db232f5a69b99e62ae00e659d3d18ff6b69d3) 扩展了 Mistral 5 Nano/Flash 在 Metal、CUDA 与 ROCm 上的推理。与上一期讨论的 API 不同，这条是本地运行路径；它不是通用 GGUF 加载器，要用项目配套权重。 |
+| [DwarfStar / ds4](https://github.com/antirez/ds4) | 25,047 | +202 | [MIT 代码](https://github.com/antirez/ds4/blob/main/LICENSE)，模型权重条款另查。72 小时回看：北京时间 12 月 18 日 21:03 的 [主分支提交](https://github.com/antirez/ds4/commit/e87db232f5a69b99e62ae00e659d3d18ff6b69d3) 扩展了 Mistral 5 Nano/Flash 在 Metal、CUDA 与 ROCm 上的推理。与第 058 期讨论的 API 不同，这条是本地运行路径；它不是通用 GGUF 加载器，要用项目配套权重。 |
 
 [上一期：第 059 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-20.md)
