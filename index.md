@@ -1,47 +1,45 @@
 # AI 前沿札记
 
-> 更新日期：2026-12-21（Asia/Shanghai） · 第 060 期
+> 更新日期：2026-12-22（Asia/Shanghai） · 第 061 期
 >
-> 信息范围：12 月 20 日 09:00 至 12 月 21 日 09:00（北京时间）；较早的发布单独标注。来源于 12 月 21 日核对。
+> 信息范围：12 月 21 日 09:00 至 12 月 22 日 09:00（北京时间）；较早的论文按与本期公告的关系单独标注。来源于 12 月 22 日核对。
 
 ## 本期速览
 
-- **MIT 的 CAD 与机器人案例库开始显式标注争议结果。** 这次新增 12 个案例，共 1,124 个。做工程选型时，可以先筛有代码的案例，把有演示和能复现分开。
-- **INTELLECT-4 把两种精度的公开权重互相链接。** 想自建长任务模型，可以选 MXFP8 或 BF16；每步激活 130 亿参数，并不意味着只需装 130 亿参数。
-- **72 小时回看｜Seedance 2.6 在 BytePlus 可调用。** 从 2.5 迁移要留意：30 秒和 4K 并非首次新增，480p 和草稿模式反而不再可用。
+- **Claude 5.6 保持 token 单价，但旧脚本关闭推理会报错。** 同日上线测试的 3D Builds 可以把草模导出为 STEP，供 CAD 用户继续检查。
+- **OpenAI 用 Voyager 向部分机构提供 GPT-Ada，不是面向公众的发布。** 同日公开的物理案例说明了哪些计算由作者复算、哪些环节有形式化证明。
+- **中国人工智能法草案拟提请全国人大常委会审议。** 目前公布的是 12 月 28–31 日的会议安排和建议议程，不是新规生效。
 
-## 01｜MIT 更新 CAD 与机器人案例库：可编辑模型、公开演示、真机验证是三件事
+## 01｜Claude 5.6：模型单价没变，迁移不能只换模型名
 
-MIT CSAIL 的计算设计与制造组在北京时间 12 月 20 日 13:36 更新公开综述：新增 12 个案例，目录由 1,112 个增至 1,124 个，关联公开帖子由 2,557 条增至 2,602 条。这次更有价值的改动是为 4 个曾被公开质疑的结果加标记，并在案例查看器给出争议细节。它是可继续追溯的证据目录，不是 1,124 次独立复现。
+Anthropic 的 12 月 21 日公告发布 Opus 5.6 和 Sonnet 5.6。Claude API 每百万输入／输出 token 的标价分别是 **4／20 美元**和 **2／10 美元**，与各自上一版相同。两款的自适应推理都常开，显式传旧参数关闭会报错。如果原先靠关闭推理控制延迟或成本，迁移时应按新接口的推理强度设置试跑同一批任务，比较完成率、耗时和整项消耗；单价不变不意味着账单不变。同名强度档在新旧模型上也不保证用同样多的推理 token。
 
-对做机械设计或实验装置的人，案例库适合找能下载的模型和复现起点，不适合直接替代验收。作者在综述中区分了可编辑的 CAD 草图与经过公差、可制造性验证的零件，也区分了离线生成控制器与在真机上实时选动作。看到不错的演示，下一步应查有没有原始模型、尺寸约束、运行环境和失败记录。四项争议有标记，不代表其余案例都通过了这些检查。
+同日推出的 **Claude 3D Builds** 是另外一项功能，向 Pro、Max 和 Ultra 用户开放测试。可用文字、图像或已有 CAD 开始，导出 STEP 供其他 CAD 软件读取，或用 STL／3MF 做打印原型。对画外壳、支架或夹具草模的人，STEP 的实际价值是能把几何交给下一道工序，但不保证原生可编辑特征树或尺寸公差。检验一次导出，可先做一块尺寸已知的两孔板，只改孔径，再对照两版的孔距、外形尺寸和实体完整性。厂商的应力检查是初步估计，不等于结构验收；本期没有试跑导出或仿真。
 
-来源：[12 月 20 日修订记录](https://github.com/MIT-CDFG/Survey-AI-for-3D-modeling-Robotics/commit/e340f83d1496fd19b4426bdd4ec6fe81d537ee7d) · [MIT 在线案例库与综述](https://mit-cdfg.github.io/Survey-AI-for-3D-modeling-Robotics/)。
+来源：[Anthropic 发布公告](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6) · [Opus 5.6 API 变更](https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6) · [Claude 3D Builds 测试版说明](https://claude.com/ja/changelog/design-3d-parts-in-claude)。
 
-## 02｜INTELLECT-4 公开两种精度：适不适合长任务，要把模型和运行框架一起看
+## 02｜Voyager 限量接入：GPT-Ada 物理案例中，复算和证明分别做到了哪一步
 
-Prime Intellect 的公告标注 12 月 18 日。两种权重在 Hugging Face 的公开提交可追溯至北京时间 12 月 19 日 11:58；12 月 20 日 03:03，模型卡更新了 BF16 与 MXFP8 的互链。本期补记这次发布。模型从 DeepSeek-V4-Flash 基座继续训练，总参数 2,840 亿、每步激活约 130 亿，标称上下文为 100 万 token。发布方的运行框架可在长任务中持续使用同一 Python 环境，也会压缩上下文继续执行。想自建的人现在能下载 MIT 许可的权重，但激活参数决定的并不是权重驻留量；官方 vLLM 示例用四路张量并行，也不是最低显存承诺。
+OpenAI 的 12 月 21 日公告把 GPT-Ada 的初期使用范围限定在选定的公司与研究机构。部分合作方可直接使用模型，部分由 OpenAI 代做实验；公告提到 Codex、API 和合作平台这些通道，并不表示普通账号已获权限。
 
-发布方的表格显示，和同一基座出发的 DeepSeek-V4-Flash-0731 相比，INTELLECT-4 的 DeepSWE 1.1 是 58.0 对 54.4，但 Terminal-Bench 2.1 是 81.0 对 82.7。各模型使用的运行框架不尽相同，表格还取作者公布值与自测值中的较高者。因此，这些数字可用来选试跑任务，不能隔离出权重本身的提升。若要比较自建成本，更值得用固定的工作流记录完成率、总 token 数和机器占用，而非只比较激活参数。
+同日发布的物理案例比一个总分更容易核对。De Luca、Silverstein 与 Torroba 的预印本于北京时间 **12 月 18 日 15:59** 提交，描述了一个在指定有效场论假设下具有亚稳正能量极小值的 M 理论模型。作者称他们用 Mathematica 人工复算了第 4 节；附录中的 Lean 证明覆盖指定的壁面丛拼接与通量计算，不是对整篇稳定性结论的形式化证明，也不是对真实宇宙加速膨胀的观测验证。另一个案例中，Craig 给出的是手征 SU(5) 在空间格点、连续时间下的哈密顿量构造，提供走向实时计算的路径，而不是已经完成标准模型全套实时模拟。两项都是有明确范围的研究结果，本期未运行其复现代码。
 
-来源：[Prime Intellect 发布与对照表](https://www.primeintellect.ai/blog/intellect-4) · [MXFP8 模型卡修订](https://huggingface.co/PrimeIntellect/INTELLECT-4/commit/443d0b7be99c37a3fd7a7bbdce1fb29ccb8c3a57) · [BF16 权重](https://huggingface.co/PrimeIntellect/INTELLECT-4-BF16)。
+来源：[Voyager 开放范围](https://openai.com/index/voyager/#availability) · [OpenAI 物理案例说明](https://openai.com/index/gpt-ada-physics/) · [De Luca 等预印本，第 1.2 节及附录 F](https://arxiv.org/html/2612.30255v1) · [Craig 预印本](https://cdn.openai.com/pdf/e30847dd-30ae-4b10-94c2-d0797c97be47/hamiltonian-formulation-of-chiral-lattice-gauge-theories.pdf#page=1)。
 
-## 03｜72 小时回看｜Seedance 2.6：从 2.5 换模型前，先检查 480p 草稿流程
+## 03｜中国人工智能法草案拟提请审议，公布的是程序而非条文
 
-按 12 月 19 日更新的 BytePlus ModelArk 文档，字节跳动的 Dreamina-Seedance-2.6 标准版已经开放在线试用和 API，模型 ID 为 `dreamina-seedance-2-6-261215`；2.6 Flash 仍标注为即将开放。这里说的是 BytePlus 的服务状态，并不等于所有渠道的套餐、价格和可用性一致。
+新华社 12 月 21 日报道，全国人大常委会将于 **12 月 28–31 日**举行会议。委员长会议建议审议国务院关于提请审议人工智能法草案的议案。对开发者和采购方，值得跟踪的是正式草案、适用范围与后续审议结果；这份通稿没有公布可据以修改产品流程的新义务，也没有确定生效日。
 
-官方对照表显示，2.5 和 2.6 都可单次生成 4–30 秒，两者都支持 4K；不要把这些当成 2.6 独有升级。更容易影响现有流程的是：2.6 最低为 720p，不支持 2.5 的 480p 草稿模式；两代 1080p 和 4K 都使用 10-bit HEVC。用 480p 先排镜头、再按草稿任务 ID 出成片的脚本，不能只换模型名；对旧浏览器或交付系统，也应先核查已有的 HEVC 播放链路。官方称 2.6 改进了快速运动和指令跟随，本期未实测这些质量变化。
-
-来源：[BytePlus 发布列表](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/model-release-announcement) · [2.6 与 2.5 官方教程和规格](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6)。
+来源：[新华社会议通稿](https://www.news.cn/politics/20261221/faae36f31b9f4bc19f499dafa0bf7d4f/c.html)。
 
 ## 每日 GitHub AI 热点
 
-12 月 21 日约 09:01（北京时间）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)，对照第 053–059 期。以下为页面累计 star 和「stars today」，不是滚动 24 小时，也不代表采用率。本期未运行这些工具。
+12 月 22 日 **09:02（北京时间）**采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)，与第 054–060 期对照。「stars today」是榜单展示窗口，不是精确滚动 24 小时；累计数与当日增量分列。优先列出本期可核实的项目用途或更新，本期没有安装或实测这些工具。
 
-| 仓库 | 累计 star | 日榜增星 | 适用人群与限制 |
+| 仓库 | 累计 star | 日榜增星 | 新变化、用途和限制 |
 | --- | ---: | ---: | --- |
-| [AG-UI](https://github.com/ag-ui-protocol/ag-ui) | 23,347 | +57 | [MIT](https://github.com/ag-ui-protocol/ag-ui/blob/main/LICENSE)。北京时间 12 月 21 日 07:47 [发布](https://github.com/ag-ui-protocol/ag-ui/releases/tag/release/2026-12-20) 的 TypeScript LangGraph 适配器 0.0.50 会明确报告已确认的取消；未确认停止且输出尚未收尾的断流则报错。前端不能再把每次 `RUN_FINISHED` 都当成功，应检查取消结果字段。 |
-| [Knolo](https://github.com/HiveForensics-AI/knolo-core) | 821 | +327 | [Apache-2.0](https://github.com/HiveForensics-AI/knolo-core/blob/main/LICENSE)。把知识库打包成可固定版本、可在另一台机器挂载的文件，适合需要核对代理用了哪份资料的团队。项目的 [Cortex 文档](https://github.com/HiveForensics-AI/knolo-core/blob/main/docs/cortex/README.md) 区分证据检索的可追溯记录与结论正确性；它不代跑模型，也不替人判断来源。 |
-| [DwarfStar / ds4](https://github.com/antirez/ds4) | 25,047 | +202 | [MIT 代码](https://github.com/antirez/ds4/blob/main/LICENSE)，模型权重条款另查。72 小时回看：北京时间 12 月 18 日 21:03 的 [主分支提交](https://github.com/antirez/ds4/commit/e87db232f5a69b99e62ae00e659d3d18ff6b69d3) 扩展了 Mistral 5 Nano/Flash 在 Metal、CUDA 与 ROCm 上的推理。与第 058 期讨论的 API 不同，这条是本地运行路径；它不是通用 GGUF 加载器，要用项目配套权重。 |
+| [Google GNM](https://github.com/google/GNM) | 6,662 | +1,839 | [Apache-2.0 代码](https://github.com/google/GNM/blob/main/LICENSE)。第 059 期说的是单摄像头头部预测；北京时间 12 月 22 日 06:02 新增 [GNM Body 预览页与浏览器交互演示](https://github.com/google/GNM/commit/2743c06b0aee2bb5add7a0b99a360c0d95aa1203)，可看人体比例和姿态控制。预览不等于头部预测器已升级为单镜头全身追踪，两套模型也不是已统一的全身模型。 |
+| [jcode](https://github.com/1jehuang/jcode) | 23,440 | +442 | [MIT](https://github.com/1jehuang/jcode/blob/master/LICENSE)。Rust 编写的多会话编程代理运行器；[v1.11.7](https://github.com/1jehuang/jcode/releases/tag/v1.11.7)（北京时间 12 月 19 日 21:26，72 小时回看）将缺少完整记录的旧会话与能核算价格的用量数据分开。适合比较并行会话的开销；项目自测的常驻内存不包含远端模型，缺失的历史费用也不会因升级补齐。 |
+| [VoiceStudio](https://github.com/debpalash/VoiceStudio) | 133,166 | +1,640 | [AGPL-3.0 代码](https://github.com/debpalash/VoiceStudio/blob/main/LICENSE)，模型授权另查。面向需要本地听写、转录或字幕的用户；[v0.6.2-beta.1](https://github.com/debpalash/VoiceStudio/releases/tag/v0.6.2-beta.1)（北京时间 12 月 19 日 19:54，72 小时回看）仍是预发布，Windows 安装包未签名，ARM64 标为实验性；不要把有安装包当作稳定生产部署保证。 |
 
-[上一期：第 059 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-20.md)
+[上一期：第 060 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-21.md)
