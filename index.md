@@ -1,85 +1,84 @@
 # AI 前沿札记
 
-> 更新日期：2026-12-25（Asia/Shanghai） · 第 064 期
+> 更新日期：2026-12-26（Asia/Shanghai） · 第 065 期
 >
-> 信息范围：12 月 24 日 09:00 至 12 月 25 日 09:00（北京时间）；补充回看注明原始发布日期。来源于 12 月 25 日核对，GitHub 日榜于 09:05 采样。
+> 信息范围：12 月 25 日 09:00 至 12 月 26 日 09:00（北京时间）；近期补充注明原始日期。来源于 12 月 26 日核对，GitHub 日榜于 09:01 采样。
 
 ## 本期速览
 
-- **腾讯 Hy4.1 flash 同时放出原精度与 INT4 权重。** 重点改善办公和电脑操作；量化版权重文件仍超过 200 GB，大型模型服务商还需留意商业许可条件。
-- **《Nature》量化论文中的虚假引文。** 作者估计，仅 2025 年四个学术文献库就多出约 12.8 万条指向不存在作品的引用；有实际作者名、甚至已进入期刊，并不保证引文有效。
-- **阿里 HappyOyster 1.5 Adventure 将互动世界的单次时长提高到 10 分钟。** 开发者可以实时用自然语言改变场景，但旧版本生成的世界不能直接迁移。
+- **蚂蚁百灵 Ling-3.3-flash 公开模型并完善推理配置。** 参数规模与 3.2 相同，科学推理及文档任务有所提升；原始 FP8 权重约 567 GB，部署仍面向多卡服务器。
+- **把已知算法写进 Transformer 权重，循环执行。** 一篇来自 MBZUAI 的预印本让不到 2 万个权重的模型求解迷宫，还扩展到一个 100 亿网格单元的迷宫；这项研究真正有价值的是用可验证的算法构造模型，而不是训练出通用超长推理模型。
+- **日本 NII 公开 LLM-jp-4.2 8B 及部分后训练数据。** 同一预训练底座下，数学、代码与工具使用得到改善；新发布的 Q4 权重约 5.5 GB。研究机构可进一步核查训练方法及数据。
 
-## 01｜Hy4.1 flash：同一模型两种精度，办公任务为何是本轮重点？
+## 01｜Ling-3.3-flash：不扩大参数规模，改进科学推理与文件任务
 
-腾讯在北京时间 12 月 24 日 12:05 左右更新发布 Hy4.1 flash 及官方 INT4 量化版权重，随后更新模型卡。据模型卡，模型接受文字、图片并输出文字，支持 1,048,576 token 的上下文。约 2,200 亿总参数包含 635 亿 Engram 参数（通过哈希检索的词组表示），文本每 token 激活约 113 亿参数。
+12 月 25 日，蚂蚁 inclusionAI 的 Ling-3.3-flash 公布评测及更新后的 SGLang 接入配置。权重文件于 24 日上传，25 日模型卡多次修订，20:16（北京时间）更新首日 SGLang 推理说明。它延续 3.2 的原生多模态混合专家结构，官方标示约 5,600 亿总参数、每 token 激活 250 亿，支持文字、图片和视频输入以及约 100 万 token 上下文。
 
-| 对照项 | 本次可核实的规格 |
-| --- | --- |
-| 原精度权重 | Hugging Face Safetensors 文件合计约 440.5 GB |
-| INT4 权重 | 同口径约 215.4 GB，包含保留较高精度的部分，并非全模型统一 4 bit |
-| 产品使用 | 官方称 WorkBuddy 已可用新模型做电脑操作 |
-| 本地推理 | 官方示例使用专门的 vLLM 或 SGLang 容器；Transformers 示例暂需指向未合入主干的 PR |
-
-此次比较有意义的是后训练。在 WorkBuddy 的工具与执行环境中纳入强化学习，并扩展表格、文档和演示任务后，官方报告 OSWorld 2.1 的任务成功率由上一版的约 68.1% 提升至 74.9%，相差 6.8 个百分点。该结果来自腾讯自身评测，不是在任意电脑、任意任务上的成功率；官方明确表示跨应用协调和专业工作流仍需改进。
-
-**商业许可比单纯下载权重更需要注意。** 腾讯 Hy License 1.0 第 10 条不同于 Apache-2.0：运营 MaaS（向第三方提供远程模型推理或微调服务）的实体及其关联主体，若任意连续 12 个月全球合计总收入超过 5,000 万美元，或者将模型用于月活超过 1 亿的产品或服务，需取得腾讯另行书面许可。仅内部使用且不向第三方提供模型、衍生物及输出，有特定豁免。量化、微调亦受衍生作品条款覆盖。
-
-对于自建推理服务，模型参数激活量主要影响每 token 的计算，而实际部署仍需处理大规模常驻权重、跨卡通信和上下文缓存。此处核实了模型文件元数据及许可，未下载或运行；不能根据活跃参数规模推断单卡可用。
-
-来源：[腾讯模型卡](https://huggingface.co/tencent/Hy4.1-flash) · [原精度文件元数据](https://huggingface.co/api/models/tencent/Hy4.1-flash) · [INT4 文件元数据](https://huggingface.co/api/models/tencent/Hy4.1-flash-INT4) · [Hy License 全文](https://huggingface.co/tencent/Hy4.1-flash/raw/main/LICENSE)。
-
-## 02｜回看 12 月 23 日｜科学论文的引文幻觉，不仅是错一个 DOI
-
-Zhenyue Zhao、Yihe Wang、Yian Yin 等作者（康奈尔大学与加州大学伯克利分校合作）于 12 月 23 日在《Nature》发表论文，研究 2020–2025 年 arXiv、bioRxiv、SSRN 和 PubMed Central 中的虚假引用。
-
-研究并不是把搜不到的引文一律认作 AI 编造。作者把引文标题与学术数据库、Google Scholar 进行匹配，使用 2022 年末以前相对稳定的未匹配率作为基线，再估计后来超过基线的部分。拼写错误、数据库漏收及其他原因本来就可能导致未匹配。根据两所大学的作者研究介绍，估计 2025 年有 128,193 条虚假引用；这不是逐条证明由某个人或某模型生成。
-
-| 2025 年下半年文献库 | 相比各自基线的额外未匹配引文比例 |
+| 项目方公布的指标 | Ling-3.2 → 3.3 |
 | --- | ---: |
-| SSRN | 1.71% |
-| arXiv | 0.39% |
-| PubMed Central | 0.30% |
-| bioRxiv | 0.16% |
+| Artificial Analysis Intelligence Index v5.1.1 | 30 → 41 |
+| Terminal-Bench-Science 0.1 | 19.1% → 39.0% |
+| GDP.pdf 全部要求均满足的任务比例 | 24.8% → 38.0% |
 
-各库基础比例、数据范围及学科不同，数字不能用来给平台做质量排名。论文摘要进一步指出，虚假引用常常使用真实作者名，可能将原本没有发表的成果归功给知名学者；而且错误散落在许多论文里，并非仅集中在少数明显劣质稿件中。
+这些是此次模型卡披露的对照，不是本刊独立实测。科学类终端任务的提高，不等于一般科学问题的正确率翻倍；专业文档任务的 38% 指同时达到全部要求，不是 PDF 字符识别正确率。此外，模型卡列明其 SkillsBench、Toolathlon 使用部分修订后的任务与评分规则，这些指标必须在相同版本和评测配置下比较。
 
-值得特别警惕的是，有些研究工具会先输出一个似乎合理的文献标题，再给出基于它的技术结论。对于需要追溯实验条件、数学推导或具体性能数字的科研工作，建议分成两个动作：首先核对出版商页面上的标题、作者和 DOI，再去正文的对应图表或公式检查它是否真的支持结论。真实存在的论文也可能被错误引用。
+**真实部署成本。** 本期通过 Hub 文件元数据核实，主模型 Safetensors 文件合计约 566.7 GB（FP8），可选 DSpark 草稿模型 BF16 文件另约 12.9 GB。SGLang 配方提供 8 卡 H200/B200 或 4 卡 GB300 的部署路径；100 万 token 是支持的上下文上限，不能直接推导任意并发量和显存占用。推测解码的效果还取决于输入与硬件。模型卡标注 MIT，仓库未另附 LICENSE 文件；使用或再分发前应核对具体条款。尚未独立核实 API 价格，也未下载权重或实际运行。
 
-本期可核实论文摘要、作者机构的研究介绍及统计口径；期刊全文访问失败，因此不外推未读的模型、领域或样本细分结果。
+来源：[Ling-3.3 模型卡及评测](https://huggingface.co/inclusionAI/Ling-3.3-flash) · [权重元数据](https://huggingface.co/api/models/inclusionAI/Ling-3.3-flash?blobs=true) · [25 日配置更新](https://huggingface.co/inclusionAI/Ling-3.3-flash/commit/9511d331b622ba5d4bf9c36beb1655ec007496d5) · [SGLang 部署手册](https://docs.sglang.io/cookbook/autoregressive/InclusionAI/Ling-3.3-flash) · [DSpark 草稿模型](https://huggingface.co/inclusionAI/Ling-3.3-flash-dspark)。
 
-来源：[Nature 论文（2026-12-23）](https://www.nature.com/articles/s41586-026-11457-9) · [UC Berkeley Haas 研究介绍](https://newsroom.haas.berkeley.edu/fake-citations-are-spreading-through-academic-research-and-peer-review-misses-nearly-half-of-them/) · [Cornell 研究介绍](https://news.cornell.edu/stories/2026/12/ai-sometimes-gives-credit-where-its-not-due-research-citations)。
+## 02｜回看 12 月 25 日凌晨｜Looped Weight-Space Programming：把算法作为神经网络的程序
 
-## 03｜回看 12 月 22 日｜HappyOyster：生成一段视频，还是进入一个能互动的世界？
+阿布扎比 MBZUAI 的研究者于北京时间 12 月 25 日 02:56 提交预印本《Looped Weight-Space Programming: LLM-Written Transformers for Long Algorithmic Reasoning》。文中不是要求语言模型用文字逐步走完迷宫，而是向构建模型的 LLM 提供任务和算法描述，让它写出一个小型 Transformer 的权重，使模型每次循环完成一个确定性的状态更新。重复执行同一组权重，就能把搜索一层层向前推进。
 
-阿里云百炼 12 月 22 日的模型上架记录公布 HappyOyster 1.5 Adventure。它使用文字描述和首帧图像生成实时可互动的视频流，而非只生成固定时间轴的一段视频。与 1.0 相比：
+这类似于把一个已知的数值迭代规则编码成神经网络：计算深度随任务规模增加，但不用为每一步增添参数。作者在 Maze-Hard 的标准 30×30 测试集（1,000 个迷宫）上报告：
 
-| 功能 | 1.0 → 1.5 |
-| --- | --- |
-| 单次会话时长 | 60、90 或 120 秒 → 可选 60–600 秒整数秒 |
-| 分辨率 | 新版本可在创建世界时选择 480p 或 720p |
-| 互动 | 新增挥手、拍手及拾取物品等预设动作；新增自由文本指令改变场景及角色行为 |
+| 比较对象 | 迷宫求解率 |
+| --- | ---: |
+| 编写权重的循环 Transformer（19,936 个权重） | 100% |
+| 同架构随机初始化、按论文的梯度下降方案训练 | 0% |
+| 独立训练的 EBR / TRM / HRM | 93.5% / 91.6% / 81.7% |
+| 论文另列的最强训练基线 LDT | 99.8% |
 
-它更适合游戏原型、影视场景预演及互动展示。服务器端负责创建世界并换取临时凭证，Android、iOS 或 Web 客户端通过实时传输 SDK 接收画面并发送控制。接口接受自然语言指令不等于动作已经执行，接入方应查看会话状态。旧 1.0 世界与会话绑定创建版本；想迁移到 1.5，需从原始输入重新创建，不能只换模型名。官方发布记录列出新加坡、美国及中国内地的相应部署范围。
+同架构实验还尝试了不同循环次数、宽度及课程学习，评估的 111 个检查点均未解出标准测试迷宫；但并不说明梯度下降无法学习搜索算法，其他专门训练的架构已经接近满分。
 
-这是实时生成视觉内容的产品接口，不能把时长扩展解读为物理仿真已经准确或空间状态可持续保存超过 10 分钟。本期未订购服务或实测延迟、视觉一致性。
+最受关注的结果来自附录 D 的表 6：同一组核心权重求解了一个 100,000×100,000 网格迷宫（100 亿网格单元），其最短路径长 119,395 步。这个规模只测试了 **1 个生成样本（1/1）**，耗时约 82 分钟、占用 23.5 GiB GPU 内存。实验延伸了按公式构造的位置编码，使用 FP64，并且从 10,000 边长开始只重新计算发生变化的局部单元。它不是把 100 亿 token 输入普通语言模型，也不能拿这个耗时与标准稠密注意力直接比较。
 
-来源：[阿里云版本上架记录](https://www.alibabacloud.com/help/zh/model-studio/newly-released-models) · [HappyOyster 概览](https://docs.modelstudio.console.alibabacloud.com/en/model-studio/happyoyster-overview) · [接入与跨版本限制](https://docs.modelstudio.console.alibabacloud.com/en/model-studio/happyoyster-integration-flow)。
+为什么值得关注：在研究网络优化和可解释性时，可以先构造一个已知正确的解，把其权重当作参照，再问训练方法能否发现同类算法。作者提供了权重、提示词及可用 NumPy 运行的演示，允许研究者自己检验具体算法，而不是只比黑箱成绩。本期核对了论文及公开文件说明，未运行原实验。论文仍是预印本。
+
+来源：[arXiv v1 与提交时间](https://arxiv.org/abs/2612.41432v1) · [正文表 1、附录 D/E](https://arxiv.org/html/2612.41432v1) · [代码、权重及 MIT 许可](https://github.com/mbzuai-oryx/LoopedWSP)。
+
+## 03｜日本 LLM-jp-4.2：用同一底座检验后训练，再开放更小的本地版本
+
+日本国立信息学研究所（NII）12 月 25 日公开 llm-jp-4.2-8b-thinking（约 86 亿参数）。它采用 9 月发布的 LLM-jp-4.1 8B 相同的预训练底座，新增数学、竞赛编程及软件修复三类强化学习，再进行权重合并与多教师蒸馏。
+
+官方技术文章列出 SFT 训练数据约 350 亿 token，为旧版的约三倍；同时在当前工具调用轮次中保留推理内容，完成该轮后移除，便于模型对照先前假设和工具结果。五个等权领域的平均分从 55.45 提至 67.14；同一评测汇总下 Qwen3.5-9B 为 67.02。各模型的推理参数、模板与运行方式按各自设置，不能视为等算力评测。文章也坦承，知识类改善较小，GPQA 和 AIME 等推理项目仍有差距。
+
+| 已核实的下载文件 | 权重文件大小（十进制 GB） |
+| --- | ---: |
+| BF16 Safetensors | 17.18 |
+| FP8 Safetensors | 10.20 |
+| GGUF Q4_K_M（单个量化权重） | 5.50 |
+
+文件大小不是实际运行内存，还需计入上下文缓存和运行时。模型卡标注 Apache-2.0；部分 SFT、DPO、RL 数据、FP8 与 GGUF 权重及 EAGLE3 草稿模型均在发布目录中列出，但不能据此宣称全部训练语料开放。32B-A3B 与 33B 仍计划后续发布。
+
+同日另一个值得跟踪的进展：NII 与 Sakana AI 签署协定，拟把 LLM-jp 纳入多模型协作系统 Sakana Fugu，以处理科研及机密数据相关任务，预计 2027 年向大学和研究机构研究者试用。这是合作和试用计划，不是已上线服务，也没有已验证的保密等级承诺。
+
+来源：[NII 完整技术说明及训练数据链接](https://llmc.nii.ac.jp/llm-jp/blog/llm-jp-4-2-8b/) · [原权重](https://huggingface.co/llm-jp/llm-jp-4.2-8b-thinking) · [FP8](https://huggingface.co/llm-jp/llm-jp-4.2-8b-thinking-FP8/tree/main) · [GGUF](https://huggingface.co/llm-jp/llm-jp-4.2-8b-thinking-GGUF/tree/main) · [NII 与 Sakana AI 合作公告](https://sakana.ai/nii-press-release/)。
 
 ## 简讯
 
-- **SenseNova Decision 4B 的 Q8 权重现已可下载。** 昨日第 063 期截稿时尚无量化权重，今日核实官方仓库中已有 4.5 GB 的 Q8_0 主文件及 672 MB 的 F16 视觉投影文件，合计约 5.17 GB（不含运行时额外内存）。两文件均需按相应的多模态使用场景部署；不能把 5.17 GB 文件大小直接当作显存要求。Apache-2.0。[文件列表及许可证](https://huggingface.co/sensenova/SenseNova-Decision-4B-GGUF-Q8/tree/main)。
-- **上海完善 AI 一人公司（OPC）扶持措施。** 12 月 23 日公布政策，24 日披露操作细节。符合条件的创业主体可通过市级平台获得每月最高 5,000 元、累计最高 5 万元的词元补贴额度；并非向所有个人现金发放，而是依托 OPC 社区实施。[上海市政府政策解读](https://www.shanghai.gov.cn/wzjd/20261223/341d97cee5394d2fa93bb7235572850a.html) · [24 日实施信息](https://www.shanghai.gov.cn/nw4411/20261224/d57285f74323437baf8964857860584c.html)。
+- **72 小时回看｜Phai-E1 机器人规划模型开放权重。** 范式在 23 日发布说明，24 日上传模型文件。4B 规划模型以 Qwen3.5-4B Instruct 为底座，模型仓库文件约 9.08 GB。它把任务拆成工具调用并在失败后重新规划，而不是直接控制关节、电机。项目方报告 LIBERO-Pro 四组任务中，与未微调的 Pi0.5 动作模型组合的平均成功率由 0.53 提至 0.75；这是特定测试的结果，不是任意真机任务的成功率。模型卡标注 Apache-2.0，并要求遵守基座许可。[PhanthyMotus 公告](https://motus.phanthy.com/en) · [权重与限制](https://huggingface.co/PhaiModelLab/Phai-E1)。
+- **回看 12 月 24 日｜荷兰法院暂停 Meta AI 眼镜销售。** 阿姆斯特丹地区法院当地 24 日发布临时裁决，禁止 Meta 在荷兰销售相关眼镜，并禁止 Meta 继续处理荷兰居民的相关录音影像、将其用于 AI 训练；若不遵守，2027 年 1 月 18 日起可处每日 10 万欧元、最高 1,000 万欧元强制罚款。并非欧盟统一禁售或针对个人持有的禁令。该案的现实意义是可穿戴 AI 的数据收集及非使用者的隐私保护也可能影响产品市场准入。[法院原文](https://www.rechtspraak.nl/organisatie-en-contact/organisatie/rechtbanken/rechtbank-amsterdam/nieuws/2026/12/verkoop-meta-bril-in-nederland-verboden)。
 
 ## 每日 GitHub AI 热点
 
-12 月 25 日 09:05（北京时间）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)，比对第 057–063 期。下列为榜单显示的累计 star 与当日增量，后者不是严格滚动 24 小时统计。此处选择有具体用途及新变化的项目，未安装或运行。
+12 月 26 日 09:01（北京时间）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)，比对第 058–064 期。增星为日榜自己的 today 统计，不是严格滚动 24 小时。近几期已收录的项目，只在有实质版本、兼容性变化或明显新增关注时复访；本期核对仓库、许可与发布说明，未安装项目。
 
 | 仓库 | 累计 star | 日榜增星 | 用途、更新及限制 |
 | --- | ---: | ---: | --- |
-| [Horizon](https://github.com/Thysrael/Horizon) | 16,944 | +361 | [MIT](https://github.com/Thysrael/Horizon/blob/main/LICENSE)。北京时间 12 月 24 日 15:45 发布 [v2.0.0](https://github.com/Thysrael/Horizon/releases/tag/v2.0.0)，支持给新闻和长技术文章分别定义筛选、分析和输出规则。升级前须删除旧配置顶层 `filtering`、`version`，按 [迁移指南](https://github.com/Thysrael/Horizon/blob/v2.0.0/docs/upgrading.md) 调整。主分支随后更新了 Brotli 相关依赖；该修复不属于原始 2.0 标签。[提交记录](https://github.com/Thysrael/Horizon/commit/4791f6bf46553cd46e2aef6ed8e6c0275745c208)。 |
-| [LiteLLM](https://github.com/BerriAI/litellm) | 65,775 | +75 | [主体 MIT、企业目录另有许可](https://github.com/BerriAI/litellm/blob/main/LICENSE)。回看 12 月 23 日 05:49 北京时间发布的 [1.115.0](https://github.com/BerriAI/litellm/releases/tag/v1.115.0)，新增可持久化的 Gateway Chat、虚拟密钥 IP 限制；需核对 MCP 内部主机白名单及模型别名。依赖 Pro 或 ultrafast 模式时，发布说明要求显式调用旧模型 ID，不能假设 `gpt-astra-latest` 仍指向 GPT-6.2 Astra。 |
-| [Monty](https://github.com/pydantic/monty) | 9,860 | +118 | [MIT](https://github.com/pydantic/monty/blob/main/LICENSE)。Rust 编写的 Python 子集解释器，用于执行模型生成的计算代码。主分支北京时间 12 月 25 日 01:10 合并 [Path.read_text 行尾转换](https://github.com/pydantic/monty/pull/1747)，改善跨平台文本处理；未确认纳入正式发布版。沙盒默认不提供宿主文件、网络或环境变量，需通过显式挂载或函数访问。并非完整 CPython，也不保证任意第三方库可运行。 |
-| [Gemini DemoLab](https://github.com/google-gemini/demolab) | 9,396 | +560 | [Apache-2.0](https://github.com/google-gemini/demolab/blob/main/LICENSE)。研究和交互演示技能库。北京时间 12 月 24 日 23:00 合并 [deep-research 多语言修复](https://github.com/google-gemini/demolab/pull/12)，让最终报告按用户语言生成；配套研究图示技能可组织可核对的数据。仓库提供工作流指令，不附模型权重或搜索权限，目前未见正式 release。 |
+| [T3 Code](https://github.com/pingdotgg/t3code) | 112,269 | +1,281 | [MIT](https://github.com/pingdotgg/t3code/blob/main/LICENSE)。统一管理本机编程代理及手机端确认；[v0.1.18](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18)（北京时间 26 日 08:39）新增 GitHub Copilot 接入、Windows/Linux 托盘后台运行测试版，并按需启动部分 MCP 服务。仍需本机代理及其账号/权限，不代表远程设备已具备全部访问权。 |
+| [Horizon](https://github.com/Thysrael/Horizon) | 18,072 | +950 | [MIT](https://github.com/Thysrael/Horizon/blob/main/LICENSE)。自动新闻简报；相较上期日榜 +361，本次显示 +950。北京时间 25 日 23:24 [主分支增加阿拉伯语从右到左的排版](https://github.com/Thysrael/Horizon/commit/317b1a1a886f644dcbadc42c4ea43561907e9246)，23:34 [加入流水线与发送结果摘要](https://github.com/Thysrael/Horizon/commit/64feb43502580ae64cbd7fafbe607a379a83350f)。尚未纳入新的正式版本，v2.0 的迁移要求仍适用。 |
+| [Alibaba Open Code Review](https://github.com/alibaba/open-code-review) | 61,271 | +469 | [Apache-2.0](https://github.com/alibaba/open-code-review/blob/main/LICENSE)。第 062 期记录 v1.15.0，本次 [v1.15.2](https://github.com/alibaba/open-code-review/releases/tag/v1.15.2)（25 日 22:12）修复等待工作槽后未重新检查 token 预算的问题，PR 关闭或合并时取消待处理检查；可配置 SDK 重试限制。适合仓库 CI 维护者，并不自动证明代码正确或自动批准 PR。 |
+| [LiteLLM](https://github.com/BerriAI/litellm) | 66,051 | +271 | [主体 MIT、企业目录另有许可](https://github.com/BerriAI/litellm/blob/main/LICENSE)。继上期 1.115.0 后，[1.115.1](https://github.com/BerriAI/litellm/releases/tag/v1.115.1)（25 日 10:10）提醒启用了支出日志收集器 sidecar 与内置 PgBouncer 的部署：新上游版本不接受空密码，需确保数据库及连接配置含密码；默认未启用该功能的部署不受影响。同时修复部分 Claude 多轮思考、工具调用报 400 的情况。 |
 
-[上一期：第 063 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-24.md)
+[上一期：第 064 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-25.md)
