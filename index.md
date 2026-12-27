@@ -1,84 +1,93 @@
 # AI 前沿札记
 
-> 更新日期：2026-12-26（Asia/Shanghai） · 第 065 期
+> 更新日期：2026-12-27（Asia/Shanghai） · 第 066 期
 >
-> 信息范围：12 月 25 日 09:00 至 12 月 26 日 09:00（北京时间）；近期补充注明原始日期。来源于 12 月 26 日核对，GitHub 日榜于 09:01 采样。
+> 信息范围：12 月 26 日 09:00 至 12 月 27 日 09:00（北京时间），兼顾过去 72 小时尚未收录的重要进展；来源于 27 日核对，GitHub 日榜于 08:59 采样。
 
 ## 本期速览
 
-- **蚂蚁百灵 Ling-3.3-flash 公开模型并完善推理配置。** 参数规模与 3.2 相同，科学推理及文档任务有所提升；原始 FP8 权重约 567 GB，部署仍面向多卡服务器。
-- **把已知算法写进 Transformer 权重，循环执行。** 一篇来自 MBZUAI 的预印本让不到 2 万个权重的模型求解迷宫，还扩展到一个 100 亿网格单元的迷宫；这项研究真正有价值的是用可验证的算法构造模型，而不是训练出通用超长推理模型。
-- **日本 NII 公开 LLM-jp-4.2 8B 及部分后训练数据。** 同一预训练底座下，数学、代码与工具使用得到改善；新发布的 Q4 权重约 5.5 GB。研究机构可进一步核查训练方法及数据。
+- **智源 BrainToken 把三种物种的八类神经与行为记录转为离散词元。** 开放编码器、重建模型和科研工具接口；脑科学研究者可以直接研究重建信号能否保留实验结论，而不是只能参考模型评分。
+- **Mistral 研究者提出 CREMA，针对异步强化学习中的训练崩溃。** 在 Mistral 5 Nano 的六类推理题实验中，200 步后正确率达到 93.2%，但每种配置只训练了一次；尚不能直接推广到所有训练任务。
+- **DeepSeek 独立搜索接口加入以文搜图、以图搜图。** 对图表溯源、资料检索和多模态应用有用；搜索结果中的临时图片链接仅有效七天。
 
-## 01｜Ling-3.3-flash：不扩大参数规模，改进科学推理与文件任务
+## 01｜智源 BrainToken：从脑信号到统一词元，压缩后还能否复现实验？
 
-12 月 25 日，蚂蚁 inclusionAI 的 Ling-3.3-flash 公布评测及更新后的 SGLang 接入配置。权重文件于 24 日上传，25 日模型卡多次修订，20:16（北京时间）更新首日 SGLang 推理说明。它延续 3.2 的原生多模态混合专家结构，官方标示约 5,600 亿总参数、每 token 激活 250 亿，支持文字、图片和视频输入以及约 100 万 token 上下文。
+智源研究院 12 月 25 日发布 BrainToken，26 日在智源社区公开技术解读。这次开放的是 Brainμ 基础模型的编码与重建组件，而不是完成训练的 Brainμ 1.0。相较 8 月面向小鼠的 Brainμ0，使用同种架构扩展到人类、猕猴、小鼠的脑信号，以及跨物种行为和外周生理记录。
 
-| 项目方公布的指标 | Ling-3.2 → 3.3 |
-| --- | ---: |
-| Artificial Analysis Intelligence Index v5.1.1 | 30 → 41 |
-| Terminal-Bench-Science 0.1 | 19.1% → 39.0% |
-| GDP.pdf 全部要求均满足的任务比例 | 24.8% → 38.0% |
+脑电、功能磁共振与钙成像的采样方式、空间尺度和物理含义差别很大。BrainToken 先按不同模态切分观测数据，经卷积与 24 层 Transformer 编码，再用八组各含 4,096 个条目的码本量化；每个输入块形成一个由八个编号构成的词元，解码器据此重建信号。比如人类 EEG 的一个数据块覆盖八个电极、八个时间采样点。**四个模型采用相同的架构和词元接口，但不是一个共享全部权重、可以不区分输入物种的模型。**
 
-这些是此次模型卡披露的对照，不是本刊独立实测。科学类终端任务的提高，不等于一般科学问题的正确率翻倍；专业文档任务的 38% 指同时达到全部要求，不是 PDF 字符识别正确率。此外，模型卡列明其 SkillsBench、Toolathlon 使用部分修订后的任务与评分规则，这些指标必须在相同版本和评测配置下比较。
+| 公开模型 | 编码器参数 | 包含解码器在内的总参数 |
+| --- | ---: | ---: |
+| Human | 357M | 785M |
+| Monkey | 355M | 783M |
+| Mouse | 323M | 717M |
+| Behavior | 310M | 650M |
 
-**真实部署成本。** 本期通过 Hub 文件元数据核实，主模型 Safetensors 文件合计约 566.7 GB（FP8），可选 DSpark 草稿模型 BF16 文件另约 12.9 GB。SGLang 配方提供 8 卡 H200/B200 或 4 卡 GB300 的部署路径；100 万 token 是支持的上下文上限，不能直接推导任意并发量和显存占用。推测解码的效果还取决于输入与硬件。模型卡标注 MIT，仓库未另附 LICENSE 文件；使用或再分发前应核对具体条款。尚未独立核实 API 价格，也未下载权重或实际运行。
+项目方称训练数据来自约 1,000 个数据集和合作队列，累计记录约 89.9 万小时。发布材料报告在 201 组测试样本中实现约 115 倍的压缩，人类头皮 EEG 重建与原始波形的 Pearson 相关系数达到 0.9968；在 60 项下游评测中的 42 项超过所比较的专用参考模型。这些分别是该团队在特定测试中报告的压缩率、波形相关和任务对比，不是所有实验数据的统一误差界。
 
-来源：[Ling-3.3 模型卡及评测](https://huggingface.co/inclusionAI/Ling-3.3-flash) · [权重元数据](https://huggingface.co/api/models/inclusionAI/Ling-3.3-flash?blobs=true) · [25 日配置更新](https://huggingface.co/inclusionAI/Ling-3.3-flash/commit/9511d331b622ba5d4bf9c36beb1655ec007496d5) · [SGLang 部署手册](https://docs.sglang.io/cookbook/autoregressive/InclusionAI/Ling-3.3-flash) · [DSpark 草稿模型](https://huggingface.co/inclusionAI/Ling-3.3-flash-dspark)。
+更值得关注的是它直接检验了科学结论：团队从 International Brain Laboratory 与 Cogitate Consortium 2025 年的两项研究选取三类分析（小鼠全脑决策表征、fMRI 类别解码和颅内脑电类别解码时间），保持原分析代码及参数不变，将输入替换为词元重建数据，再观察是否能得到相同的主要结论。项目页报告三项分析结论一致，完整系统评估仍待 Brainμ 1.0 技术报告。
 
-## 02｜回看 12 月 25 日凌晨｜Looped Weight-Space Programming：把算法作为神经网络的程序
+**科研使用条件。** BrainToken 代码采用 Apache-2.0，仓库提供 CPU/CUDA 示例（Python 3.10+、PyTorch 2.4+）；示例将一个 64 通道 EEG 试次编码成 1,328 个词元。配套 Brainμ-MCP v0.5.1 于北京时间 25 日 21:10 发布，使用官方 BrainToken 0.1.0 实现、兼容已下载的 1221 权重，修正 MEG 非整数传感器分量索引被静默截断的问题；MCP 服务要求 Python 3.12+。数据许可仍需分别核实。
 
-阿布扎比 MBZUAI 的研究者于北京时间 12 月 25 日 02:56 提交预印本《Looped Weight-Space Programming: LLM-Written Transformers for Long Algorithmic Reasoning》。文中不是要求语言模型用文字逐步走完迷宫，而是向构建模型的 LLM 提供任务和算法描述，让它写出一个小型 Transformer 的权重，使模型每次循环完成一个确定性的状态更新。重复执行同一组权重，就能把搜索一层层向前推进。
+对精密测量及其他科研数据处理也有启发：相关系数高不代表幅值、相位、窄带谱峰和极小信号都没有失真。采用有损表示前应根据实际科学问题比较统计量、频谱及分析结论，并保留原始数据。不能因为这几项复现成功就认定编码器适用于其他传感器或临床任务。本期核查了公开材料，未复跑实验。
 
-这类似于把一个已知的数值迭代规则编码成神经网络：计算深度随任务规模增加，但不用为每一步增添参数。作者在 Maze-Hard 的标准 30×30 测试集（1,000 个迷宫）上报告：
+来源：[智源 26 日技术解读](https://hub.baai.ac.cn/view/61095) · [项目页与三项复现](https://brainmu.com/braintoken) · [模型规格与代码](https://github.com/BAAI-Brain-Inspired-Group/braintoken) · [人类模型权重](https://huggingface.co/baai-brain/braintoken-1221-human) · [代码许可](https://github.com/BAAI-Brain-Inspired-Group/braintoken/blob/main/LICENSE) · [Brainμ-MCP v0.5.1](https://github.com/BAAI-Brain-Inspired-Group/brainmu-mcp/releases/tag/v0.5.1)。
 
-| 比较对象 | 迷宫求解率 |
-| --- | ---: |
-| 编写权重的循环 Transformer（19,936 个权重） | 100% |
-| 同架构随机初始化、按论文的梯度下降方案训练 | 0% |
-| 独立训练的 EBR / TRM / HRM | 93.5% / 91.6% / 81.7% |
-| 论文另列的最强训练基线 LDT | 99.8% |
+## 02｜72 小时回看｜CREMA：生成器落后于训练器时，如何让强化学习保持稳定？
 
-同架构实验还尝试了不同循环次数、宽度及课程学习，评估的 111 个检查点均未解出标准测试迷宫；但并不说明梯度下降无法学习搜索算法，其他专门训练的架构已经接近满分。
+12 月 24 日 21:13（北京时间），Mistral AI 研究者 Laurence Aitchison 提交 CREMA 预印本。大模型强化学习的生成器通常不会在每一次优化后立即同步权重；生成答案的策略可能较旧，推理精度及 MoE 专家路由也可能与训练侧不同。直接将旧生成结果用于新策略更新，可能造成训练不稳定。
 
-最受关注的结果来自附录 D 的表 6：同一组核心权重求解了一个 100,000×100,000 网格迷宫（100 亿网格单元），其最短路径长 119,395 步。这个规模只测试了 **1 个生成样本（1/1）**，耗时约 82 分钟、占用 23.5 GiB GPU 内存。实验延伸了按公式构造的位置编码，使用 FP64，并且从 10,000 边长开始只重新计算发生变化的局部单元。它不是把 100 亿 token 输入普通语言模型，也不能拿这个耗时与标准稠密注意力直接比较。
+CREMA 不使用重要性比率修正，也不依赖重放生成时的专家路由。它在 REINFORCE 更新中对得分函数进行中心化，同时以训练器的指数移动平均（EMA）作为参考策略，逐 token 加入 KL 散度惩罚，避免新策略偏离参考策略过远。理论结果基于固定生成器和固定参考策略等理想条件；实际异步训练采用近似实现。
 
-为什么值得关注：在研究网络优化和可解释性时，可以先构造一个已知正确的解，把其权重当作参照，再问训练方法能否发现同类算法。作者提供了权重、提示词及可用 NumPy 运行的演示，允许研究者自己检验具体算法，而不是只比黑箱成绩。本期核对了论文及公开文件说明，未运行原实验。论文仍是预印本。
+实验用 Mistral 5 Nano（512 专家 MoE），生成侧 FP4、训练侧 BF16/FP8，每八个优化步骤同步一次生成器，学习率为作者常用值的四倍。六种 Reasoning Gym 题型各取 1,536 个训练提示与 128 个留出提示，200 步结果如下：
 
-来源：[arXiv v1 与提交时间](https://arxiv.org/abs/2612.41432v1) · [正文表 1、附录 D/E](https://arxiv.org/html/2612.41432v1) · [代码、权重及 MIT 许可](https://github.com/mbzuai-oryx/LoopedWSP)。
+| 方法 | 留出集 Pass@1 | 正常终止比例 |
+| --- | ---: | ---: |
+| 监督微调底座（第 0 步） | 35.0% | 99.0% |
+| CREMA | 93.2% | 96.7% |
+| CREMA（不使用 KL baseline） | 91.0% | 98.7% |
+| CISPO + 路由重放 | 47.1% | 73.7% |
+| 仅得分中心化 | 63.5% | 79.4% |
+| 普通 REINFORCE | 0.0% | 0.6% |
 
-## 03｜日本 LLM-jp-4.2：用同一底座检验后训练，再开放更小的本地版本
+这些不是不同模型的排行榜，而是同一模型、指定超参数下的作者实验。每种配置只有一轮训练；CREMA 的 93.2±0.7% 中误差是 768 个留出提示的标准误差，每个提示生成两次，共 1,536 次尝试，并未覆盖不同训练随机种子的方差。
 
-日本国立信息学研究所（NII）12 月 25 日公开 llm-jp-4.2-8b-thinking（约 86 亿参数）。它采用 9 月发布的 LLM-jp-4.1 8B 相同的预训练底座，新增数学、竞赛编程及软件修复三类强化学习，再进行权重合并与多教师蒸馏。
+这项工作的价值是减少训练与生成系统为保持一致性所引入的额外机制；如果能在不同模型、更新频率、训练负载和真实工具任务中复现，异步后训练可能获得更好的稳定性与工程简洁性。当前证据还不足以说明端到端成本降低多少，也不能断言 CREMA 普遍优于经过充分调参的其他方法。
 
-官方技术文章列出 SFT 训练数据约 350 亿 token，为旧版的约三倍；同时在当前工具调用轮次中保留推理内容，完成该轮后移除，便于模型对照先前假设和工具结果。五个等权领域的平均分从 55.45 提至 67.14；同一评测汇总下 Qwen3.5-9B 为 67.02。各模型的推理参数、模板与运行方式按各自设置，不能视为等算力评测。文章也坦承，知识类改善较小，GPQA 和 AIME 等推理项目仍有差距。
+来源：[预印本提交历史](https://arxiv.org/abs/2612.40955v1) · [论文第 3、5 节及表 1](https://arxiv.org/html/2612.40955v1)。
 
-| 已核实的下载文件 | 权重文件大小（十进制 GB） |
-| --- | ---: |
-| BF16 Safetensors | 17.18 |
-| FP8 Safetensors | 10.20 |
-| GGUF Q4_K_M（单个量化权重） | 5.50 |
+## 03｜回看 12 月 25 日｜DeepSeek 搜索 API：检索到图片，不等于生成图片
 
-文件大小不是实际运行内存，还需计入上下文缓存和运行时。模型卡标注 Apache-2.0；部分 SFT、DPO、RL 数据、FP8 与 GGUF 权重及 EAGLE3 草稿模型均在发布目录中列出，但不能据此宣称全部训练语料开放。32B-A3B 与 33B 仍计划后续发布。
+DeepSeek 25 日更新独立 Search API，新增 `text_to_image`（文字检索图片）和 `image_to_image`（图片检索相似图片），并支持在后者中指定图片的局部区域和辅助文字查询。这里变化的是直接调用的搜索接口，而非新推出图像生成模型。
 
-同日另一个值得跟踪的进展：NII 与 Sakana AI 签署协定，拟把 LLM-jp 纳入多模型协作系统 Sakana Fugu，以处理科研及机密数据相关任务，预计 2027 年向大学和研究机构研究者试用。这是合作和试用计划，不是已上线服务，也没有已验证的保密等级承诺。
+| 使用条件 | 官方文档 |
+| --- | --- |
+| 每次返回结果数 | 1–50 |
+| Base64 解码后图片大小 | 最多 32 MiB |
+| 独立 Search API 价格 | 每千次成功且非空请求 0.75 美元 |
+| 速率上限 | 每账号 100 QPS，文字与图片搜索共用 |
+| 图片及缩略图临时链接 | 有效期七天，过期返回 HTTP 410 |
 
-来源：[NII 完整技术说明及训练数据链接](https://llmc.nii.ac.jp/llm-jp/blog/llm-jp-4-2-8b/) · [原权重](https://huggingface.co/llm-jp/llm-jp-4.2-8b-thinking) · [FP8](https://huggingface.co/llm-jp/llm-jp-4.2-8b-thinking-FP8/tree/main) · [GGUF](https://huggingface.co/llm-jp/llm-jp-4.2-8b-thinking-GGUF/tree/main) · [NII 与 Sakana AI 合作公告](https://sakana.ai/nii-press-release/)。
+模型侧服务端工具执行的搜索不另计搜索费，但模型 token 仍计费；直接调用 Search API 则按上表计费。返回的原始网页、图片原始地址和 DeepSeek 临时图片地址是不同字段；图片原始地址不一定提供或可访问。
+
+研究者若用图片寻找论文图表、实验设备或来源网页，可以将图像局部区域作为查询条件，再回源确认作者、发表时间和图注，而不是把视觉相似视为证据。长期归档应保留原始来源链接及获准使用的素材，不能依赖临时链接长期展示，也不能因搜到图片就认为取得了转载许可。本期仅核实 API 文档与变更记录，没有调用付费接口。
+
+来源：[12 月 25 日变更记录](https://api-docs.deepseek.com/updates/#search-api-now-supports-image-search) · [图片检索请求、链接有效期](https://api-docs.deepseek.com/guides/search/#image-search) · [计费及配额](https://api-docs.deepseek.com/guides/search/#billing)。
 
 ## 简讯
 
-- **72 小时回看｜Phai-E1 机器人规划模型开放权重。** 范式在 23 日发布说明，24 日上传模型文件。4B 规划模型以 Qwen3.5-4B Instruct 为底座，模型仓库文件约 9.08 GB。它把任务拆成工具调用并在失败后重新规划，而不是直接控制关节、电机。项目方报告 LIBERO-Pro 四组任务中，与未微调的 Pi0.5 动作模型组合的平均成功率由 0.53 提至 0.75；这是特定测试的结果，不是任意真机任务的成功率。模型卡标注 Apache-2.0，并要求遵守基座许可。[PhanthyMotus 公告](https://motus.phanthy.com/en) · [权重与限制](https://huggingface.co/PhaiModelLab/Phai-E1)。
-- **回看 12 月 24 日｜荷兰法院暂停 Meta AI 眼镜销售。** 阿姆斯特丹地区法院当地 24 日发布临时裁决，禁止 Meta 在荷兰销售相关眼镜，并禁止 Meta 继续处理荷兰居民的相关录音影像、将其用于 AI 训练；若不遵守，2027 年 1 月 18 日起可处每日 10 万欧元、最高 1,000 万欧元强制罚款。并非欧盟统一禁售或针对个人持有的禁令。该案的现实意义是可穿戴 AI 的数据收集及非使用者的隐私保护也可能影响产品市场准入。[法院原文](https://www.rechtspraak.nl/organisatie-en-contact/organisatie/rechtbanken/rechtbank-amsterdam/nieuws/2026/12/verkoop-meta-bril-in-nederland-verboden)。
+- **日本 NII 另发布全双工音频模型 LLM-jp-Live。** 12 月 25 日公告的模型以 LLM-jp-4 8B Instruct 为起点，利用 LoRA、流式 Whisper 编码器与 Moshi 音频生成模块，约 5 万小时合成对话及真实数据训练，使模型能够边听边说、处理打断。NII 报告人类对话总体评价与 Haru-122B Preview 未出现显著差异（不等同于证明同等性能），并指出仍需改进口音、可懂度和对话一致性。模型以 80 ms 为输入输出处理步长（非端到端延迟）。模型卡标注 Apache-2.0，部分音频模块从 CC BY 4.0 的 Moshi 权重出发训练；约 1.92 GB 的发布权重不含基础 LLM、Whisper、Mimi，运行时仍需下载这些依赖。这独立于上期的 4.2 文本推理模型。[NII 公告](https://www.nii.ac.jp/news/release/2026/1225-2.html) · [模型卡与许可](https://huggingface.co/llm-jp/llm-jp-live-v1) · [音频演示](https://llm-jp.github.io/llm-jp-live-v1/)。
+- **Sakana AI 获选承担日本物理 AI 研究项目。** NEDO 于 25 日公布从五份申请中确定的计划实施方，项目覆盖 2026–2028 财年。Sakana 拟从预训练开始开发用于代理的语言模型与学习物理行为的世界模型，并先在中小规模模型检验方法再扩展。这是研发项目确定，不是新的 Sawara 权重发布或机器人实测成果。[NEDO 决定](https://www.nedo.go.jp/koubo/CD3_100447.html) · [Sakana 项目说明](https://sakana.ai/nedo-sawara/)。
+- **Codex 额度动态（待确认）。** 多家监测及报道转述 Tibo 北京时间 26 日 06:49 的公开帖子，称第一轮重置大多已生效，第二轮计划在 27 日 08:00 前完成。截稿时尚未直接核实原帖或官方完成公告，不据此认定所有账户已到账，也不推断适用套餐、额度类型及有效期。[报道与原帖出处](https://sysnote.net/news/openai-s-tibo-rolls-out-a-christmas-codex-usage-limit-reset-and-announces-a-seco)。
 
 ## 每日 GitHub AI 热点
 
-12 月 26 日 09:01（北京时间）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)，比对第 058–064 期。增星为日榜自己的 today 统计，不是严格滚动 24 小时。近几期已收录的项目，只在有实质版本、兼容性变化或明显新增关注时复访；本期核对仓库、许可与发布说明，未安装项目。
+12 月 27 日 08:59（北京时间）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)，检视 15 个项目并与第 059–065 期比对。以下为页面同期显示的累计星数和 today 增量，并非严格滚动 24 小时统计。近期反复上榜但没有新的实质变化的仓库不再罗列。
 
 | 仓库 | 累计 star | 日榜增星 | 用途、更新及限制 |
 | --- | ---: | ---: | --- |
-| [T3 Code](https://github.com/pingdotgg/t3code) | 112,269 | +1,281 | [MIT](https://github.com/pingdotgg/t3code/blob/main/LICENSE)。统一管理本机编程代理及手机端确认；[v0.1.18](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18)（北京时间 26 日 08:39）新增 GitHub Copilot 接入、Windows/Linux 托盘后台运行测试版，并按需启动部分 MCP 服务。仍需本机代理及其账号/权限，不代表远程设备已具备全部访问权。 |
-| [Horizon](https://github.com/Thysrael/Horizon) | 18,072 | +950 | [MIT](https://github.com/Thysrael/Horizon/blob/main/LICENSE)。自动新闻简报；相较上期日榜 +361，本次显示 +950。北京时间 25 日 23:24 [主分支增加阿拉伯语从右到左的排版](https://github.com/Thysrael/Horizon/commit/317b1a1a886f644dcbadc42c4ea43561907e9246)，23:34 [加入流水线与发送结果摘要](https://github.com/Thysrael/Horizon/commit/64feb43502580ae64cbd7fafbe607a379a83350f)。尚未纳入新的正式版本，v2.0 的迁移要求仍适用。 |
-| [Alibaba Open Code Review](https://github.com/alibaba/open-code-review) | 61,271 | +469 | [Apache-2.0](https://github.com/alibaba/open-code-review/blob/main/LICENSE)。第 062 期记录 v1.15.0，本次 [v1.15.2](https://github.com/alibaba/open-code-review/releases/tag/v1.15.2)（25 日 22:12）修复等待工作槽后未重新检查 token 预算的问题，PR 关闭或合并时取消待处理检查；可配置 SDK 重试限制。适合仓库 CI 维护者，并不自动证明代码正确或自动批准 PR。 |
-| [LiteLLM](https://github.com/BerriAI/litellm) | 66,051 | +271 | [主体 MIT、企业目录另有许可](https://github.com/BerriAI/litellm/blob/main/LICENSE)。继上期 1.115.0 后，[1.115.1](https://github.com/BerriAI/litellm/releases/tag/v1.115.1)（25 日 10:10）提醒启用了支出日志收集器 sidecar 与内置 PgBouncer 的部署：新上游版本不接受空密码，需确保数据库及连接配置含密码；默认未启用该功能的部署不受影响。同时修复部分 Claude 多轮思考、工具调用报 400 的情况。 |
+| [MinerU](https://github.com/opendatalab/MinerU) | 86,324 | +71 | [4.5.6](https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.6-released) 于 27 日 04:15 发布，将图表/代码主体与已绑定的同页题注、脚注合并定位，Middle JSON 升至 2.1。自己按坐标裁图的科研文档流程需从顶层 `bbox` 改读 `block.body.bbox`，同步升级 SDK、服务端与 WebUI，依赖 docvortex 0.10.x。[许可](https://github.com/opendatalab/MinerU/blob/master/LICENSE.md) 为 Apache-2.0 加附加商业门槛与在线服务标识义务，不是纯 Apache-2.0。 |
+| [Future AGI](https://github.com/future-agi/future-agi) | 6,482 | +906 | 自建模型网关、追踪与评估平台。[v1.68.2](https://github.com/future-agi/future-agi/releases/tag/v1.68.2)（25 日 22:15）修复 Gemini 并行工具调用签名 ID 的处理。主体 [Apache-2.0](https://github.com/future-agi/future-agi/blob/main/LICENSE)，`ee/` 使用[企业许可](https://github.com/future-agi/future-agi/blob/main/LICENSE-EE)，部分评估功能需要企业授权。本地部署默认有注册及使用量遥测；README 明确注册可能包含管理员邮件地址及域名，敏感环境应先核对并配置退出或网络隔离。 |
+| [OpenUI](https://github.com/thesysdev/openui) | 26,807 | +938 | [MIT](https://github.com/thesysdev/openui/blob/main/LICENSE)。用预先定义的组件与紧凑的描述语言把模型输出逐步渲染为界面；支持 React、Vue、Svelte 等。近期 [Vue Lang 1.3.2](https://github.com/thesysdev/openui/releases/tag/%40openuidev/vue-lang%401.3.2)（24 日 04:37）等运行时引入查询刷新、保留筛选条件及已有数据。适合做结构化可交互结果的应用开发，仍需限制允许的组件和后端操作，不把模型生成界面视为动作授权。 |
 
-[上一期：第 064 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-25.md)
+[上一期：第 065 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-26.md)
