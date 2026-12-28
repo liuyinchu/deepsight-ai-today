@@ -1,93 +1,88 @@
 # AI 前沿札记
 
-> 更新日期：2026-12-27（Asia/Shanghai） · 第 066 期
+> 更新日期：2026-12-28（Asia/Shanghai） · 第 067 期
 >
-> 信息范围：12 月 26 日 09:00 至 12 月 27 日 09:00（北京时间），兼顾过去 72 小时尚未收录的重要进展；来源于 27 日核对，GitHub 日榜于 08:59 采样。
+> 信息范围：12 月 27 日 09:00 至 12 月 28 日 09:00（北京时间）；回看过去 72 小时尚未收录的重要进展。来源于 28 日核对，GitHub 日榜于 08:59 采样。
 
 ## 本期速览
 
-- **智源 BrainToken 把三种物种的八类神经与行为记录转为离散词元。** 开放编码器、重建模型和科研工具接口；脑科学研究者可以直接研究重建信号能否保留实验结论，而不是只能参考模型评分。
-- **Mistral 研究者提出 CREMA，针对异步强化学习中的训练崩溃。** 在 Mistral 5 Nano 的六类推理题实验中，200 步后正确率达到 93.2%，但每种配置只训练了一次；尚不能直接推广到所有训练任务。
-- **DeepSeek 独立搜索接口加入以文搜图、以图搜图。** 对图表溯源、资料检索和多模态应用有用；搜索结果中的临时图片链接仅有效七天。
+- **OpenAI 发布八篇声称证明强形式 BSD 猜想的数学手稿。** 这轮不仅讨论秩，还给出 L 函数首个非零泰勒系数的算术公式；研究者已有 Lean 形式化材料可检查，但尚不等于数学界承认猜想已解决。
+- **OpenMOSS 放出仅用仿真强化学习训练的 27B 机器人操作模型。** 公开模型和运行代码；在作者的评测中实现从仿真向两类真实机械臂迁移，精细操作仍是明显短板。
+- **Google 开始给 Gemini Carbon、Neon 部署专门的密码学安全限制。** 防御性后量子密码迁移、教学及正常数学证明仍可获得帮助；公告没有证明某种广泛使用的密码已经被 AI 破解。
 
-## 01｜智源 BrainToken：从脑信号到统一词元，压缩后还能否复现实验？
+## 01｜从秩到首项系数：OpenAI 数学仓库更新强形式 BSD 猜想的候选证明
 
-智源研究院 12 月 25 日发布 BrainToken，26 日在智源社区公开技术解读。这次开放的是 Brainμ 基础模型的编码与重建组件，而不是完成训练的 Brainμ 1.0。相较 8 月面向小鼠的 Brainμ0，使用同种架构扩展到人类、猕猴、小鼠的脑信号，以及跨物种行为和外周生理记录。
+北京时间 12 月 27 日 15:10，[OpenAI 数学仓库 PR #11](https://github.com/openai/math/pull/11) 合并，加入了署期 12 月 25 日的八篇手稿及配套 Lean 源码（第 387 个成果组）。本次工作的背景是 12 月 19 日公布的四篇手稿，当时团队声称已证明有理数域上椭圆曲线的 BSD 秩猜想，但一般情形的首项系数尚未确定。
 
-脑电、功能磁共振与钙成像的采样方式、空间尺度和物理含义差别很大。BrainToken 先按不同模态切分观测数据，经卷积与 24 层 Transformer 编码，再用八组各含 4,096 个条目的码本量化；每个输入块形成一个由八个编号构成的词元，解码器据此重建信号。比如人类 EEG 的一个数据块覆盖八个电极、八个时间采样点。**四个模型采用相同的架构和词元接口，但不是一个共享全部权重、可以不区分输入物种的模型。**
+BSD 猜想联系的是同一数学对象的两类信息：一边是椭圆曲线有理点群的代数结构，另一边是相关 L 函数在中心点附近的解析行为。如果 L 函数在 s=1 附近的第一项非零泰勒项为 c(s−1)ʳ，秩形式关注指数 r，强形式进一步要求系数 c 由周期、调节子、Tate–Shafarevich 群、Tamagawa 数及有理挠点等算术量给出。**即使秩已经确定，也不能由此自动得到首项系数。**
 
-| 公开模型 | 编码器参数 | 包含解码器在内的总参数 |
-| --- | ---: | ---: |
-| Human | 357M | 785M |
-| Monkey | 355M | 783M |
-| Mouse | 323M | 717M |
-| Behavior | 310M | 650M |
-
-项目方称训练数据来自约 1,000 个数据集和合作队列，累计记录约 89.9 万小时。发布材料报告在 201 组测试样本中实现约 115 倍的压缩，人类头皮 EEG 重建与原始波形的 Pearson 相关系数达到 0.9968；在 60 项下游评测中的 42 项超过所比较的专用参考模型。这些分别是该团队在特定测试中报告的压缩率、波形相关和任务对比，不是所有实验数据的统一误差界。
-
-更值得关注的是它直接检验了科学结论：团队从 International Brain Laboratory 与 Cogitate Consortium 2025 年的两项研究选取三类分析（小鼠全脑决策表征、fMRI 类别解码和颅内脑电类别解码时间），保持原分析代码及参数不变，将输入替换为词元重建数据，再观察是否能得到相同的主要结论。项目页报告三项分析结论一致，完整系统评估仍待 Brainμ 1.0 技术报告。
-
-**科研使用条件。** BrainToken 代码采用 Apache-2.0，仓库提供 CPU/CUDA 示例（Python 3.10+、PyTorch 2.4+）；示例将一个 64 通道 EEG 试次编码成 1,328 个词元。配套 Brainμ-MCP v0.5.1 于北京时间 25 日 21:10 发布，使用官方 BrainToken 0.1.0 实现、兼容已下载的 1221 权重，修正 MEG 非整数传感器分量索引被静默截断的问题；MCP 服务要求 Python 3.12+。数据许可仍需分别核实。
-
-对精密测量及其他科研数据处理也有启发：相关系数高不代表幅值、相位、窄带谱峰和极小信号都没有失真。采用有损表示前应根据实际科学问题比较统计量、频谱及分析结论，并保留原始数据。不能因为这几项复现成功就认定编码器适用于其他传感器或临床任务。本期核查了公开材料，未复跑实验。
-
-来源：[智源 26 日技术解读](https://hub.baai.ac.cn/view/61095) · [项目页与三项复现](https://brainmu.com/braintoken) · [模型规格与代码](https://github.com/BAAI-Brain-Inspired-Group/braintoken) · [人类模型权重](https://huggingface.co/baai-brain/braintoken-1221-human) · [代码许可](https://github.com/BAAI-Brain-Inspired-Group/braintoken/blob/main/LICENSE) · [Brainμ-MCP v0.5.1](https://github.com/BAAI-Brain-Inspired-Group/brainmu-mcp/releases/tag/v0.5.1)。
-
-## 02｜72 小时回看｜CREMA：生成器落后于训练器时，如何让强化学习保持稳定？
-
-12 月 24 日 21:13（北京时间），Mistral AI 研究者 Laurence Aitchison 提交 CREMA 预印本。大模型强化学习的生成器通常不会在每一次优化后立即同步权重；生成答案的策略可能较旧，推理精度及 MoE 专家路由也可能与训练侧不同。直接将旧生成结果用于新策略更新，可能造成训练不稳定。
-
-CREMA 不使用重要性比率修正，也不依赖重放生成时的专家路由。它在 REINFORCE 更新中对得分函数进行中心化，同时以训练器的指数移动平均（EMA）作为参考策略，逐 token 加入 KL 散度惩罚，避免新策略偏离参考策略过远。理论结果基于固定生成器和固定参考策略等理想条件；实际异步训练采用近似实现。
-
-实验用 Mistral 5 Nano（512 专家 MoE），生成侧 FP4、训练侧 BF16/FP8，每八个优化步骤同步一次生成器，学习率为作者常用值的四倍。六种 Reasoning Gym 题型各取 1,536 个训练提示与 128 个留出提示，200 步结果如下：
-
-| 方法 | 留出集 Pass@1 | 正常终止比例 |
-| --- | ---: | ---: |
-| 监督微调底座（第 0 步） | 35.0% | 99.0% |
-| CREMA | 93.2% | 96.7% |
-| CREMA（不使用 KL baseline） | 91.0% | 98.7% |
-| CISPO + 路由重放 | 47.1% | 73.7% |
-| 仅得分中心化 | 63.5% | 79.4% |
-| 普通 REINFORCE | 0.0% | 0.6% |
-
-这些不是不同模型的排行榜，而是同一模型、指定超参数下的作者实验。每种配置只有一轮训练；CREMA 的 93.2±0.7% 中误差是 768 个留出提示的标准误差，每个提示生成两次，共 1,536 次尝试，并未覆盖不同训练随机种子的方差。
-
-这项工作的价值是减少训练与生成系统为保持一致性所引入的额外机制；如果能在不同模型、更新频率、训练负载和真实工具任务中复现，异步后训练可能获得更好的稳定性与工程简洁性。当前证据还不足以说明端到端成本降低多少，也不能断言 CREMA 普遍优于经过充分调参的其他方法。
-
-来源：[预印本提交历史](https://arxiv.org/abs/2612.40955v1) · [论文第 3、5 节及表 1](https://arxiv.org/html/2612.40955v1)。
-
-## 03｜回看 12 月 25 日｜DeepSeek 搜索 API：检索到图片，不等于生成图片
-
-DeepSeek 25 日更新独立 Search API，新增 `text_to_image`（文字检索图片）和 `image_to_image`（图片检索相似图片），并支持在后者中指定图片的局部区域和辅助文字查询。这里变化的是直接调用的搜索接口，而非新推出图像生成模型。
-
-| 使用条件 | 官方文档 |
+| 公开材料 | 主张与范围 |
 | --- | --- |
-| 每次返回结果数 | 1–50 |
-| Base64 解码后图片大小 | 最多 32 MiB |
-| 独立 Search API 价格 | 每千次成功且非空请求 0.75 美元 |
-| 速率上限 | 每账号 100 QPS，文字与图片搜索共用 |
-| 图片及缩略图临时链接 | 有效期七天，过期返回 HTTP 410 |
+| 12 月 19 日手稿 | 有理数域上椭圆曲线的秩等式；一般首项系数未定 |
+| 12 月 25 日第 V 篇 | 有理数域上椭圆曲线的强 BSD 公式 |
+| 第 VII 篇 | 数域上任意阿贝尔簇的 BSD 公式（秩及首项系数） |
+| 第 VIII 篇及配套形式化 | Artin 扭曲情形；仓库说明对应 Comparator 定理只形式化零点阶数，不包括扭曲首项系数 |
 
-模型侧服务端工具执行的搜索不另计搜索费，但模型 token 仍计费；直接调用 Search API 则按上表计费。返回的原始网页、图片原始地址和 DeepSeek 临时图片地址是不同字段；图片原始地址不一定提供或可访问。
+本次还提供十一条 Comparator 定理的链接。形式化范围说明列出了主定理及若干相关结果，但也明示部分比较结果在 Lean 外完成。原仓库把这些由未公开内部模型生成的成果定位为待检验的研究材料，并非经过学术期刊评审的定稿。与此同时，本次合并修正了 19 日有限性手稿第 479 页命题 18.3 证明中的生成元数目估计，项目方称定理陈述未改变。
 
-研究者若用图片寻找论文图表、实验设备或来源网页，可以将图像局部区域作为查询条件，再回源确认作者、发表时间和图注，而不是把视觉相似视为证据。长期归档应保留原始来源链接及获准使用的素材，不能依赖临时链接长期展示，也不能因搜到图片就认为取得了转载许可。本期仅核实 API 文档与变更记录，没有调用付费接口。
+**现在能核实什么。** 可以查阅按版本记录的手稿、Lean 定理陈述和证明文件，对照经典猜想的准确表述；本期没有独立编译形式化、核查完整依赖或审完纸面证明。克雷数学研究所（CMI）12 月 23 日针对 19 日候选解发表声明，称其与此前黎曼猜想候选证明同样重要，同时强调仍需形成严格的数学理解。这不是对 25 日这批新手稿的独立验收。CMI 现行规则要求合格出版物发表、至少经过两年及国际数学界广泛认可，才能考虑奖金问题。
 
-来源：[12 月 25 日变更记录](https://api-docs.deepseek.com/updates/#search-api-now-supports-image-search) · [图片检索请求、链接有效期](https://api-docs.deepseek.com/guides/search/#image-search) · [计费及配额](https://api-docs.deepseek.com/guides/search/#billing)。
+这次更新的意义不只是某个题目被交给模型求解，而是它给出了多篇相互依赖的理论构造以及可供复核的形式化产物。接下来应关注独立数论专家能否核对定义、假设和证明链，特别是形式化与原始数学命题是否等价、未进入 Lean 的部分是否成立；截至本期仍不能宣布 BSD 猜想已获公认解决，也不能说内部数学模型已向用户开放。
+
+来源：[OpenAI #11 合并记录](https://github.com/openai/math/pull/11) · [12 月 25 日成果组](https://github.com/openai/math/blob/main/history.md#december-25-2026) · [第 V 篇手稿](https://github.com/openai/math/tree/main/preprints/The-strong-Birch-and-Swinnerton-Dyer-conjecture-for-elliptic-curves-over-Q-December-25-2026) · [第 VII 篇手稿](https://github.com/openai/math/tree/main/preprints/The-Birch-and-Swinnerton-Dyer-conjecture-for-abelian-varieties-over-number-fields-December-25-2026) · [Lean 形式化范围及定理链接](https://github.com/openai/math/blob/main/lean/docs/387.md) · [仓库说明](https://github.com/openai/math/blob/main/README.md) · [CMI 12 月 23 日声明](https://www.claymath.org/news/millennium-prize-problems-update-2/) · [千禧年问题规则](https://www.claymath.org/millennium-problems/rules/)。
+
+## 02｜72 小时回看｜OpenETA-RL：把机器人仿真任务变成可验证的训练信号
+
+OpenMOSS 于北京时间 26 日 13:42 上传了 ETA-RL-27B 完整权重。它从 Qwen3.8-27B 出发，在 186 项仿真任务上通过可验证奖励强化学习（RLVR）获得机器人操作能力，项目方报告共训练 436 步、采集约 51 万条轨迹，没有使用人类操作示范作为此次强化学习的训练数据。这不意味着基础模型没有经过人类数据预训练，也不意味着现实机器人的传感器、标定及控制接口不需要人工准备。
+
+它尝试让通用多模态模型通过视觉与机器人状态理解场景，再利用代码和控制工具开展操作，执行后读回反馈。研究团队将这一流程接入五种编程代理框架，包括 Codex、Kimi Code、DeepSeek Harness、pi 和 OpenCode。相比只输出低层动作的专用策略，研究目标更接近能利用已有软件工具处理多种操作任务的通用代理。
+
+| 测试设置 | 项目方报告的成功率 |
+| --- | ---: |
+| 同一底座 Qwen3.8-27B，438 项仿真任务 | 11.2% |
+| ETA-RL-27B，同组审计提示和评判标准 | 79.27%（1,736/2,190） |
+| ETA-RL-27B，同组任务隐藏评判标准 | 79.73% |
+| ETA-RL-27B，改用原始基准提示、不附标准 | 68.24% |
+| 未见 VLABench（50 项任务） | 76.0%（190/250） |
+
+438 项混合基准包含训练内和训练外任务，每项五个固定随机种子，匹配每次最多 25 万输出 token 的预算；以上为 BF16 模型在团队标准环境下的结果。使用原始提示后成绩下降约 11 个百分点，说明任务提示形式仍影响表现，不能把 79.3% 直接外推到任意机器人任务。
+
+**真机数据更能揭示边界。** 在 Franka Research 3 上，清理桌面 10/10、叠盘子 10/10、形状插槽 6/10，合计 26/30（底座 4/30）。在训练时未见的双臂 AgileX PiPER 上，抓放、双环汉诺塔和拧瓶盖分别成功 7/10、2/10、2/10。作者称未进行真机微调；结果仍是每任务十次的小样本，不是工业现场连续运行的可靠性数据。
+
+权重以 Apache-2.0 开放，八个 BF16 Safetensors 分片合计约 54.71 GB（不含运行时缓存），配置最大上下文 262,144 token；框架和运行代码也已公开。[代码许可](https://github.com/OpenMOSS/OpenETA-RL/blob/main/LICENSE) 为 Apache-2.0。研究者可从仿真评测开始，不必购买作者的设备；真实平台部署仍需独立安全限位及人工监护。对需要精密装配或科研设备控制的人，尤其有价值的是对接触、标定误差、不同机械结构和重复任务稳定性的后续评估，而不只是观赏一次成功演示。本期未部署模型或复做真机实验。
+
+来源：[OpenMOSS 技术项目页（方法和真机逐项数据）](https://openmoss.ai/OpenETA-RL) · [OpenETA-RL 代码](https://github.com/OpenMOSS/OpenETA-RL) · [模型卡与完整评测](https://huggingface.co/OpenMOSS-Team/ETA-RL-27B) · [权重文件](https://huggingface.co/OpenMOSS-Team/ETA-RL-27B/tree/main) · [模型提交记录](https://huggingface.co/OpenMOSS-Team/ETA-RL-27B/commits/main)。
+
+## 03｜Gemini 的密码学新限制：防御迁移与研究能力不是一回事
+
+北京时间 27 日 22:50，Google DeepMind 发布公告，称已经开始向最新的 Gemini Carbon 和 Neon 部署专门保护机制，并将进一步明确生成式 AI 禁止用途政策，限制利用模型削弱广泛使用的密码方案及其安全假设。这是在美国 ONCD、NSA、CISA 于 12 月 2 日倡议加快后量子密码（PQC）迁移，以及 Google 等八家公司随后共同表态后，公开宣布的模型侧措施。
+
+公告区分了使用场景：
+
+| 场景 | Google 公布的变化 |
+| --- | --- |
+| 利用模型破坏现行广泛应用的密码安全 | 已开始部署针对性限制 |
+| 迁移应用至后量子密码、使用密码库保护软件 | 仍支持防御工作 |
+| 密码学教材学习、数学证明生成与检查、其他科研 | 仍支持相关正常研究 |
+
+Google 也承认双重用途研究可能遇到不必要的拒答，并称将继续减少误拒；尚未公布两款模型该限制的完整评测结果、误拒率、各服务入口部署进度或实际破解案例。因此不能把该公告解读成“AI 已攻破某种具体的广泛使用的加密算法”，也不能保证每条正常科研请求不会受到影响。
+
+对软件和科研团队，当前可执行的工作是梳理长期数据、签名及第三方库中依赖的密码方案，基于官方标准和供应商支持安排迁移与兼容性测试，而不是根据模型回答判断现有密码是否安全。这也是为什么后量子算法准备度和模型产品策略应分别评估。
+
+来源：[Google DeepMind 27 日原公告](https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/) · [ONCD、NSA、CISA 12 月 2 日联合声明](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/) · [Google 等企业 12 月 3 日联合表态](https://blog.google/innovation-and-ai/technology/safety-security/post-quantum-cryptography-statement/) · [NIST 后量子密码标准与迁移资料](https://csrc.nist.gov/projects/post-quantum-cryptography)。
 
 ## 简讯
 
-- **日本 NII 另发布全双工音频模型 LLM-jp-Live。** 12 月 25 日公告的模型以 LLM-jp-4 8B Instruct 为起点，利用 LoRA、流式 Whisper 编码器与 Moshi 音频生成模块，约 5 万小时合成对话及真实数据训练，使模型能够边听边说、处理打断。NII 报告人类对话总体评价与 Haru-122B Preview 未出现显著差异（不等同于证明同等性能），并指出仍需改进口音、可懂度和对话一致性。模型以 80 ms 为输入输出处理步长（非端到端延迟）。模型卡标注 Apache-2.0，部分音频模块从 CC BY 4.0 的 Moshi 权重出发训练；约 1.92 GB 的发布权重不含基础 LLM、Whisper、Mimi，运行时仍需下载这些依赖。这独立于上期的 4.2 文本推理模型。[NII 公告](https://www.nii.ac.jp/news/release/2026/1225-2.html) · [模型卡与许可](https://huggingface.co/llm-jp/llm-jp-live-v1) · [音频演示](https://llm-jp.github.io/llm-jp-live-v1/)。
-- **Sakana AI 获选承担日本物理 AI 研究项目。** NEDO 于 25 日公布从五份申请中确定的计划实施方，项目覆盖 2026–2028 财年。Sakana 拟从预训练开始开发用于代理的语言模型与学习物理行为的世界模型，并先在中小规模模型检验方法再扩展。这是研发项目确定，不是新的 Sawara 权重发布或机器人实测成果。[NEDO 决定](https://www.nedo.go.jp/koubo/CD3_100447.html) · [Sakana 项目说明](https://sakana.ai/nedo-sawara/)。
-- **Codex 额度动态（待确认）。** 多家监测及报道转述 Tibo 北京时间 26 日 06:49 的公开帖子，称第一轮重置大多已生效，第二轮计划在 27 日 08:00 前完成。截稿时尚未直接核实原帖或官方完成公告，不据此认定所有账户已到账，也不推断适用套餐、额度类型及有效期。[报道与原帖出处](https://sysnote.net/news/openai-s-tibo-rolls-out-a-christmas-codex-usage-limit-reset-and-announces-a-seco)。
+- **回看 27 日凌晨｜DeepSeek Harness 0.4.0 首个候选版。** 00:14（北京时间）发布的 `dsh-v0.4.0-rc.1` 新增会话全文索引，可检索消息正文、思考内容和工具调用；标题、翻译、时间线及自动审查支持分配不同辅助模型，工作区可关联多个本地目录。同时重构 Agent 启动和工具注册接口、调整上下文压缩，并取消子代理结构化输出协议，调用者改读最终回复。长期维护自定义插件或依赖会话存储结构的开发者不宜当成无迁移成本的小版本。它是预发布 RC，不是稳定 0.4.0；本期未安装。[发布及迁移提示](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1) · [MIT 许可](https://github.com/deepseek-ai/deepseek-harness/blob/master/LICENSE)。
 
 ## 每日 GitHub AI 热点
 
-12 月 27 日 08:59（北京时间）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)，检视 15 个项目并与第 059–065 期比对。以下为页面同期显示的累计星数和 today 增量，并非严格滚动 24 小时统计。近期反复上榜但没有新的实质变化的仓库不再罗列。
+12 月 28 日 08:59（北京时间）采样 [GitHub Trending 日榜](https://github.com/trending?since=daily)，本次页面共 13 个项目，并与第 060–066 期比对。下表的 today 增星与累计 star 是同次页面统计，非精确滚动 24 小时增量。重复上榜但尚无新变化的项目不再罗列；传统优化工具仅在有明显科研或代理工具调用价值时收入。
 
-| 仓库 | 累计 star | 日榜增星 | 用途、更新及限制 |
+| 仓库 | 累计 star | 日榜增星 | 用途、更新与限制 |
 | --- | ---: | ---: | --- |
-| [MinerU](https://github.com/opendatalab/MinerU) | 86,324 | +71 | [4.5.6](https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.6-released) 于 27 日 04:15 发布，将图表/代码主体与已绑定的同页题注、脚注合并定位，Middle JSON 升至 2.1。自己按坐标裁图的科研文档流程需从顶层 `bbox` 改读 `block.body.bbox`，同步升级 SDK、服务端与 WebUI，依赖 docvortex 0.10.x。[许可](https://github.com/opendatalab/MinerU/blob/master/LICENSE.md) 为 Apache-2.0 加附加商业门槛与在线服务标识义务，不是纯 Apache-2.0。 |
-| [Future AGI](https://github.com/future-agi/future-agi) | 6,482 | +906 | 自建模型网关、追踪与评估平台。[v1.68.2](https://github.com/future-agi/future-agi/releases/tag/v1.68.2)（25 日 22:15）修复 Gemini 并行工具调用签名 ID 的处理。主体 [Apache-2.0](https://github.com/future-agi/future-agi/blob/main/LICENSE)，`ee/` 使用[企业许可](https://github.com/future-agi/future-agi/blob/main/LICENSE-EE)，部分评估功能需要企业授权。本地部署默认有注册及使用量遥测；README 明确注册可能包含管理员邮件地址及域名，敏感环境应先核对并配置退出或网络隔离。 |
-| [OpenUI](https://github.com/thesysdev/openui) | 26,807 | +938 | [MIT](https://github.com/thesysdev/openui/blob/main/LICENSE)。用预先定义的组件与紧凑的描述语言把模型输出逐步渲染为界面；支持 React、Vue、Svelte 等。近期 [Vue Lang 1.3.2](https://github.com/thesysdev/openui/releases/tag/%40openuidev/vue-lang%401.3.2)（24 日 04:37）等运行时引入查询刷新、保留筛选条件及已有数据。适合做结构化可交互结果的应用开发，仍需限制允许的组件和后端操作，不把模型生成界面视为动作授权。 |
+| [Google OR-Tools](https://github.com/google/or-tools) | 15,963 | +649 | [Apache-2.0](https://github.com/google/or-tools/blob/main/LICENSE)，约束规划和运筹优化库，可作为 AI 排程工具的确定性求解器。28 日 01:18–02:02，北京时间主分支合并三项修复：切换目标时清除旧常数偏移 [#5866](https://github.com/google/or-tools/pull/5866)、无界 FlatZinc 集合变量返回 MODEL_INVALID 而非崩溃 [#5867](https://github.com/google/or-tools/pull/5867)、CP-SAT 在去重 no_overlap 时跳过已失效的可选区间 [#5868](https://github.com/google/or-tools/pull/5868)。最后一项可影响最优解判断，值得排程用户关注。已合并主分支，不是已发布新稳定版；当前 [v10.0-rc.1](https://github.com/google/or-tools/releases/tag/v10.0-rc.1) 仍为候选版。 |
+| [Pi Web](https://github.com/agegr/pi-web) | 9,524 | +200 | [MIT](https://github.com/agegr/pi-web/blob/main/LICENSE)。面向本机 Pi 编程代理的 Web 与桌面客户端。[v0.26.0](https://github.com/agegr/pi-web/releases/tag/v0.26.0)（27 日 19:00）把手机远程访问测试版加入 Mac/Windows 桌面，Android 10+；项目称默认节点协助点对点连接，并注明部分网络需中转或其他 VPN。此功能不在 npm/Docker 版，Windows 仅自动测试、iPhone 未真机验证。[v0.26.1](https://github.com/agegr/pi-web/releases/tag/v0.26.1)（28 日 00:00）修复只读安装目录导致启动失败及中日韩输入法重命名提前提交的问题。远程访问仍应审核设备控制权限及验证方式。 |
+| [Lusor](https://github.com/lusor-ai/lusor) | 1,750 | +58 | 回看 26 日 23:36 发布的 [v0.7.10](https://github.com/lusor-ai/lusor/releases/tag/v0.7.10)：为本地手机代理提供统一的 phone 接口，旧自定义 `page.*` 与 `device_*` 调用需迁移；增加本地技能测试及 iOS 敏感文本 Unicode 匹配改进。本地 Android/iOS 客户端并不等于已经验证可无人值守执行任意应用任务。仓库根、CLI、SDK 为 [MIT](https://github.com/lusor-ai/lusor/blob/main/LICENSE)，Android 引擎与应用为 AGPL-3.0-only，iOS WDA 分支为 BSD-3-Clause；具体范围见 [README 的许可证说明](https://github.com/lusor-ai/lusor#license)。远程服务亦不等同本地开源运行时。 |
 
-[上一期：第 065 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-26.md)
+[上一期：第 066 期](https://github.com/liuyinchu/deepsight-ai-today/blob/main/archive/2026-12-27.md)
